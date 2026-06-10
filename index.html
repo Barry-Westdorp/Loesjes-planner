@@ -1,0 +1,2483 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekplanner Begeleiding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --f-display:'Syne',sans-serif;
+  --f-body:'IBM Plex Sans',sans-serif;
+  --bg:#F2F1ED;--surface:#FFFFFF;--surface-2:#F7F6F3;
+  --border:#E4E2DA;--border-strong:#C9C7BD;
+  --text:#18181A;--text-2:#6B6964;--text-3:#9B9890;
+  --accent:#3B57F7;--accent-bg:#EEF1FE;--danger:#E11D48;
+  --success-bg:#F0FDF4;--success-border:#BBF7D0;--success-text:#14532D;
+  --warn-bg:#FFFBEB;--warn-border:#FDE68A;--warn-text:#78350F;
+  --header-h:52px;--time-w:58px;
+}
+html,body{height:100%;overflow:hidden;font-family:var(--f-body);background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+
+.app-header{height:var(--header-h);background:var(--text);display:flex;align-items:center;padding:0 16px;gap:8px;flex-shrink:0;position:relative;z-index:100}
+.app-logo{font-family:var(--f-display);font-size:17px;font-weight:700;color:#fff;letter-spacing:-0.03em;margin-right:0}
+.naam-input{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:6px;color:#fff;font-family:var(--f-display);font-size:14px;font-weight:500;padding:0 10px;height:28px;width:160px;letter-spacing:-0.01em;margin-right:auto}
+.naam-input::placeholder{color:rgba(255,255,255,.3);font-weight:400}
+.naam-input:focus{outline:none;border-color:rgba(255,255,255,.45);background:rgba(255,255,255,.15)}
+.app-logo em{color:#7B94FF;font-style:normal}
+.hdr-sep{width:1px;height:18px;background:rgba(255,255,255,.15);flex-shrink:0}
+.hdr-btn{height:30px;padding:0 12px;border-radius:7px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:#fff;font-family:var(--f-body);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background .15s;display:flex;align-items:center;gap:5px}
+.hdr-btn:hover{background:rgba(255,255,255,.16)}
+.hdr-btn.accent{background:var(--accent);border-color:var(--accent)}
+.hdr-btn.accent:hover{background:#2d47e0}
+.hdr-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.app-body{display:flex;flex-direction:column;height:calc(100vh - var(--header-h));overflow:hidden}
+
+.unplanned-strip{background:var(--surface);border-bottom:1px solid var(--border);padding:7px 12px 7px calc(var(--time-w) + 12px);display:none;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap;min-height:44px}
+.unplanned-strip.visible{display:flex}
+.u-label{font-size:10px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+.u-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.u-chip{display:flex;align-items:center;gap:5px;height:26px;padding:0 9px 0 7px;border-radius:6px;font-size:11px;font-weight:600;cursor:grab;border:1.5px solid transparent;transition:transform .1s,box-shadow .1s;user-select:none}
+.u-chip:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(0,0,0,.13)}
+.u-chip:active{cursor:grabbing}
+.u-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+
+.agenda-area{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.day-header-row{display:flex;background:var(--surface);border-bottom:2px solid var(--border-strong);flex-shrink:0;position:sticky;top:0;z-index:20}
+.time-spacer{width:var(--time-w);flex-shrink:0;border-right:1px solid var(--border)}
+.day-hdr{flex:1;padding:9px 10px 7px;text-align:center;border-right:1px solid var(--border);position:relative;overflow:hidden;transition:background .3s}
+.day-hdr.vrij{opacity:.4}
+.day-hdr-accent{position:absolute;top:0;left:0;right:0;height:3px}
+.day-hdr-name{font-family:var(--f-display);font-size:12px;font-weight:600;color:var(--text);text-transform:uppercase;letter-spacing:.05em;line-height:1.2}
+.day-hdr-time{font-size:10px;color:var(--text-3);margin-top:1px;font-weight:400}
+.day-hdr-km{display:none;font-size:10px;font-weight:700;color:#2563EB;margin-top:3px}
+
+.agenda-scroll{flex:1;overflow-y:auto;overflow-x:hidden}
+.agenda-scroll::-webkit-scrollbar{width:5px}
+.agenda-scroll::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:3px}
+.agenda-grid{display:flex;position:relative}
+.time-gutter{width:var(--time-w);flex-shrink:0;position:relative;border-right:1px solid var(--border)}
+.time-lbl{position:absolute;right:7px;font-size:10px;font-weight:500;color:var(--text-3);line-height:1;transform:translateY(-50%);white-space:nowrap}
+
+.dag-col{flex:1;position:relative;border-right:1px solid var(--border)}
+.dag-col.vrij{background:repeating-linear-gradient(45deg,transparent,transparent 9px,rgba(0,0,0,.025) 9px,rgba(0,0,0,.025) 10px);pointer-events:none}
+.dag-col.drag-over{background:rgba(59,87,247,.04)}
+.drop-preview{
+  position:absolute;left:4px;right:4px;border-radius:7px;
+  border:2px dashed var(--accent);background:rgba(59,87,247,.1);
+  pointer-events:none;z-index:15;display:none;
+  flex-direction:column;align-items:center;justify-content:center;gap:2px
+}
+.drop-preview.vis{display:flex}
+.drop-preview-time{font-size:11px;font-weight:700;color:var(--accent)}
+.drop-preview-name{font-size:10px;color:var(--accent);opacity:.7}
+.pauze-picker{
+  position:fixed;background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:10px 12px;z-index:700;
+  box-shadow:0 8px 28px rgba(0,0,0,.16);display:flex;flex-direction:column;gap:8px
+}
+.pauze-picker-label{font-size:10px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.06em}
+.pauze-picker-btns{display:flex;gap:6px;flex-wrap:wrap}
+.pauze-pill{
+  padding:5px 12px;border-radius:20px;border:1.5px solid var(--border);
+  background:var(--surface);color:var(--text-2);font-family:var(--f-body);
+  font-size:12px;font-weight:500;cursor:pointer;transition:all .12s
+}
+.pauze-pill:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
+.pauze-pill.active{background:var(--accent);border-color:var(--accent);color:#fff}
+/* ─── DRAG AVAILABILITY OVERLAY ──── */
+.avail-overlay{position:absolute;inset:0;z-index:6;pointer-events:none;display:none}
+.avail-overlay.vis{display:block}
+.avail-seg{position:absolute;left:0;right:0}
+.avail-ok{background:rgba(22,163,74,.08)}
+.avail-blok{
+  background:rgba(225,29,72,.14);
+  background-image:repeating-linear-gradient(45deg,transparent,transparent 5px,rgba(225,29,72,.12) 5px,rgba(225,29,72,.12) 6px);
+  border-top:1px solid rgba(225,29,72,.25);border-bottom:1px solid rgba(225,29,72,.25)
+}
+.avail-school{background:rgba(217,119,6,.1);border-top:1px dashed rgba(217,119,6,.3);border-bottom:1px dashed rgba(217,119,6,.3)}
+/* Label inside overlay segment */
+.avail-label{position:absolute;top:2px;left:6px;font-size:9px;font-weight:600;white-space:nowrap}
+.avail-blok .avail-label{color:rgba(225,29,72,.8)}
+.avail-school .avail-label{color:rgba(180,100,0,.8)}
+
+
+.slot-line.half{border-top-color:var(--border)}
+.slot-line.hour{border-top-color:var(--border-strong)}
+.work-bg{position:absolute;left:0;right:0;pointer-events:none;z-index:0;background:rgba(255,255,255,.55)}
+.blokkade-blok{position:absolute;left:0;right:0;z-index:2;pointer-events:none;border-radius:4px;border:1px dashed rgba(225,29,72,.4);background:repeating-linear-gradient(45deg,transparent,transparent 5px,rgba(225,29,72,.1) 5px,rgba(225,29,72,.1) 6px)}
+.blokkade-label{font-size:9px;color:rgba(225,29,72,.8);padding:2px 4px;display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unavail-shade{position:absolute;left:0;right:0;background:repeating-linear-gradient(45deg,rgba(0,0,0,.03),rgba(0,0,0,.03) 4px,transparent 4px,transparent 8px);pointer-events:none;z-index:1;border-top:1px dashed var(--border-strong);border-bottom:1px dashed var(--border-strong)}
+
+.blok{position:absolute;left:4px;right:4px;border-radius:7px;font-size:11px;font-weight:600;display:flex;align-items:flex-start;flex-direction:column;justify-content:center;padding:3px 7px 3px;cursor:grab;user-select:none;z-index:10;border:1.5px solid transparent;overflow:hidden;transition:box-shadow .12s,transform .08s}
+.blok:hover{box-shadow:0 4px 14px rgba(0,0,0,.18);transform:translateY(-1px);z-index:20}
+.blok:active{cursor:grabbing}
+.blok-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.3}
+.blok-school{font-size:9px;font-weight:400;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.2;font-style:italic}
+.blok-tijd{font-size:8px;font-weight:500;opacity:.55;line-height:1.2}
+.blok.pauze{background:var(--surface-2);border-color:var(--border-strong);color:var(--text-2);cursor:pointer;font-style:italic;font-weight:400}
+.blok.reistijd{background:var(--surface-2);border-color:var(--border);color:var(--text-3);cursor:default;font-style:italic;font-size:10px;font-weight:400;left:2px;right:2px}
+.blok.gepind{border-style:dashed;opacity:.82;cursor:default}
+.pin-btn{position:absolute;top:2px;right:3px;background:none;border:none;padding:0;font-size:10px;cursor:pointer;opacity:.45;line-height:1;flex-shrink:0}
+.pin-btn:hover{opacity:1}
+.school-streep{position:absolute;left:0;width:3px;z-index:3;pointer-events:none}
+.freq-badge{position:absolute;bottom:2px;right:4px;font-size:8px;font-weight:700;opacity:.5;letter-spacing:.02em}
+
+.optimizer-bar{background:var(--surface);border-top:1px solid var(--border);padding:9px 16px;display:none;align-items:center;gap:10px;flex-shrink:0;flex-wrap:wrap}
+.optimizer-bar.visible{display:flex}
+.opt-label{font-family:var(--f-display);font-size:13px;font-weight:600;color:var(--text)}
+.score-badge{padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.badge-green{background:#DCFCE7;color:#14532D}
+.badge-orange{background:#FEF3C7;color:#78350F}
+
+.warnings-area{flex-shrink:0}
+.warn-item{padding:5px 16px;font-size:11px;color:var(--warn-text);background:var(--warn-bg);border-top:1px solid var(--warn-border)}
+.ok-item{padding:5px 16px;font-size:11px;color:var(--success-text);background:var(--success-bg);border-top:1px solid var(--success-border)}
+
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.32);z-index:200;opacity:0;pointer-events:none;transition:opacity .25s;backdrop-filter:blur(3px)}
+.overlay.open{opacity:1;pointer-events:all}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:500px;background:var(--surface);z-index:201;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);box-shadow:-6px 0 30px rgba(0,0,0,.14)}
+.drawer.open{transform:translateX(0)}
+.drawer-hdr{height:52px;display:flex;align-items:center;padding:0 18px;border-bottom:1px solid var(--border);gap:10px;flex-shrink:0}
+.drawer-title{font-family:var(--f-display);font-size:15px;font-weight:600;margin-right:auto}
+.drawer-close{width:30px;height:30px;border-radius:7px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font-size:17px;color:var(--text-2);display:flex;align-items:center;justify-content:center;line-height:1}
+.drawer-close:hover{background:var(--surface-2)}
+.drawer-tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0;overflow-x:auto}
+.drawer-tabs::-webkit-scrollbar{display:none}
+.d-tab{padding:10px 14px;font-size:12px;font-weight:500;color:var(--text-2);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;white-space:nowrap;transition:color .15s,border-color .15s;font-family:var(--f-body)}
+.d-tab:hover{color:var(--text)}
+.d-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.drawer-body{flex:1;overflow-y:auto;padding:18px}
+.drawer-body::-webkit-scrollbar{width:4px}
+.drawer-body::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:2px}
+.d-section{display:none}
+.d-section.active{display:block}
+
+.f-label{font-size:10px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:block}
+.f-row{display:flex;gap:7px;align-items:flex-start;flex-wrap:wrap;margin-bottom:8px}
+.f-input{flex:1;min-width:80px;height:35px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-family:var(--f-body);font-size:13px;transition:border-color .15s}
+.f-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.f-select{flex:1;min-width:80px;height:35px;padding:0 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-family:var(--f-body);font-size:13px;cursor:pointer}
+.f-select:focus{outline:none;border-color:var(--accent)}
+.btn{height:35px;padding:0 13px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--f-body);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;transition:background .15s,border-color .15s}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#2d47e0}
+.btn.danger{color:var(--danger);border-color:#FECACA}
+.btn.danger:hover{background:#FFF1F2}
+.btn.sm{height:28px;font-size:11px;padding:0 9px}
+.autocomplete-wrap{position:relative;flex:2;min-width:130px}
+.autocomplete-wrap .f-input{width:100%}
+.suggestions{position:absolute;top:calc(100% + 3px);left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:10px;z-index:400;max-height:210px;overflow-y:auto;box-shadow:0 8px 28px rgba(0,0,0,.13);display:none}
+.suggestion{padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .1s}
+.suggestion:last-child{border-bottom:none}
+.suggestion:hover{background:var(--accent-bg)}
+.sug-name{font-size:13px;font-weight:500;color:var(--text)}
+.sug-addr{font-size:10px;color:var(--text-3);margin-top:1px}
+
+.item-list{display:flex;flex-direction:column;gap:5px;margin-top:10px}
+.item-card{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);font-size:12px;background:var(--surface)}
+.item-swatch{width:11px;height:11px;border-radius:3px;flex-shrink:0}
+.item-name{flex:1;font-weight:500}
+.item-sub{font-size:10px;color:var(--text-3)}
+.remove-btn{width:22px;height:22px;border-radius:5px;border:none;background:none;color:var(--text-3);cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0;line-height:1}
+.remove-btn:hover{background:#FEE2E2;color:var(--danger)}
+.avail-expand{border:none;background:none;font-size:11px;color:var(--accent);cursor:pointer;padding:0;font-family:var(--f-body);flex-shrink:0}
+.avail-details{display:none;margin-top:8px;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.avail-details.open{display:block}
+.avail-day-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--border);font-size:12px;flex-wrap:wrap}
+.avail-day-row:last-child{border-bottom:none}
+.avail-day-name{width:64px;font-weight:500;flex-shrink:0}
+.avail-toggle{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-2)}
+.avail-times{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-2);flex-wrap:wrap}
+.avail-times input[type=time]{height:26px;padding:0 5px;border:1px solid var(--border);border-radius:6px;font-family:var(--f-body);font-size:11px;color:var(--text);width:72px}
+
+.day-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:4px}
+.day-card{border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface)}
+.day-card.off{opacity:.5;background:var(--surface-2)}
+.day-card-name{font-size:12px;font-weight:600;margin-bottom:7px;display:flex;align-items:center;justify-content:space-between}
+.day-toggle{font-size:10px;color:var(--accent);cursor:pointer;font-weight:500}
+.t-fields{display:flex;gap:5px;align-items:center;font-size:10px;color:var(--text-2)}
+.t-fields input[type=time]{flex:1;min-width:0;height:29px;padding:0 5px;border:1px solid var(--border);border-radius:6px;font-family:var(--f-body);font-size:11px;color:var(--text)}
+
+.rt-table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}
+.rt-table th,.rt-table td{padding:5px 7px;border:1px solid var(--border);text-align:center}
+.rt-table th{background:var(--surface-2);font-weight:500;color:var(--text-2);font-size:10px}
+.rt-table input{width:44px;border:none;background:transparent;text-align:center;font-size:11px;font-family:var(--f-body)}
+.rt-status{font-size:11px;color:var(--text-3);margin-top:6px}
+.km-dag-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px}
+.km-dag-naam{font-weight:600;min-width:70px;color:var(--text);flex-shrink:0}
+.km-route{flex:1;color:var(--text-2);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.km-km{font-weight:600;color:var(--accent);min-width:52px;text-align:right;flex-shrink:0}
+.km-totaal{border-bottom:none!important;border-top:2px solid var(--border);margin-top:2px;padding-top:7px!important}
+
+.overhead-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);margin-bottom:10px}
+.overhead-row .f-input{max-width:70px;flex:none}
+.overhead-label{font-size:12px;color:var(--text-2);flex:1}
+
+.save-actions{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;display:none;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+.modal-backdrop.open{display:flex}
+.modal{background:var(--surface);border-radius:14px;padding:22px;width:420px;box-shadow:0 16px 48px rgba(0,0,0,.18);max-height:90vh;overflow-y:auto}
+.modal h3{font-family:var(--f-display);font-size:15px;font-weight:600;margin-bottom:16px}
+.modal-section{margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
+.modal-section h4{font-size:11px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+.modal-actions{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
+
+.blokkade-item{display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--surface-2);border-radius:7px;margin-bottom:5px;font-size:11px}
+.blokkade-item span{flex:1}
+.add-blokkade-row{display:flex;gap:5px;flex-wrap:wrap;align-items:flex-end;margin-top:6px}
+.add-blokkade-row .f-input,.add-blokkade-row .f-select{font-size:12px;height:30px}
+
+.drag-ghost{position:fixed;z-index:9999;pointer-events:none;padding:5px 11px;border-radius:8px;font-size:12px;font-weight:600;white-space:nowrap;opacity:.92;box-shadow:0 6px 20px rgba(0,0,0,.22);transform:translate(-50%,-60%);transition:none;border:2px solid transparent}
+.app-toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#18181A;color:#fff;padding:10px 18px 10px 14px;border-radius:10px;font-size:13px;z-index:1000;box-shadow:0 4px 16px rgba(0,0,0,.25);display:none;max-width:440px;text-align:center;line-height:1.4;border-left:4px solid var(--danger)}
+#print-kop{display:none}
+#autosave-status{font-size:10px;color:rgba(255,255,255,.5);margin-left:8px;transition:opacity 1s;opacity:0;align-self:center;white-space:nowrap}
+.ctx-item{padding:9px 14px;cursor:pointer;font-size:12px;font-family:var(--f-body);border-bottom:1px solid var(--border)}
+.ctx-item:last-child{border-bottom:none}
+.ctx-item:hover{background:var(--surface-2)}
+
+
+@media print{
+  #print-kop{display:block!important;padding:0 0 10px;border-bottom:2px solid #222;margin-bottom:6px}
+  #print-titel{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;color:#18181A;letter-spacing:-0.03em}
+  #print-titel em{color:#3B57F7;font-style:normal}
+  #print-km-rij{display:flex;flex-wrap:wrap;gap:0 20px;font-size:11px;color:#444;margin-top:4px;line-height:1.8}
+  @page{size:A4 portrait;margin:6mm}
+  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .app-header,.unplanned-strip,.optimizer-bar,.warnings-area,.overlay,.drawer,.day-hdr button{display:none!important}
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  /* Scale entire UI to fit A4 portrait (~690px usable at 96dpi) */
+  html{zoom:0.61}
+  .app-body{height:auto!important;overflow:visible!important}
+  .agenda-area{overflow:hidden!important;height:auto!important}
+  /* Clip scroll area to working hours only (max ~1000px = 33 slots from 7:00) */
+  .agenda-scroll{overflow:hidden!important;flex:none!important;height:var(--print-scroll-h,840px)!important;max-height:var(--print-scroll-h,840px)!important}
+  .agenda-grid{margin-top:var(--print-grid-offset,0)!important}
+  .time-spacer,.day-hdr{flex-shrink:0}
+  .dag-col,.blok,.day-header-row{break-inside:avoid}
+  .blok{box-shadow:none!important;transform:none!important}
+  .slot-line{border-top-color:#e8e8e8!important}
+  .slot-line.hour{border-top-color:#ccc!important}
+  .work-bg{background:rgba(255,255,255,.2)!important}
+  .school-streep{print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+
+<div id="print-kop"><div id="print-titel">Week<em>planner</em></div><div id="print-km-rij"></div></div>
+
+<header class="app-header">
+  <span class="app-logo">Week<em>planner</em></span>
+  <input class="naam-input" id="naam-input" placeholder="Naam begeleider…" oninput="gebruikersnaam=this.value;updatePrintHeader()" title="Naam van de begeleider">
+  <button class="hdr-btn" onclick="openDrawer('scholen')" title="Scholen beheren"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>School</button>
+  <button class="hdr-btn" onclick="openDrawer('leerlingen')" title="Leerlingen beheren"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Leerling</button>
+  <div class="hdr-sep"></div>
+  <button class="hdr-btn" onclick="openDrawer('werktijden')" title="Werktijden instellen"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Werktijden</button>
+  <button class="hdr-btn" onclick="openDrawer('reistijden')" title="Reistijden &amp; km"><svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="M5 15V9l4-4h7l3 3v7H5z"/></svg>Reistijden</button>
+  <div class="hdr-sep"></div>
+  <button class="hdr-btn accent" onclick="genereerVoorstellen()"><svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Auto-plan</button>
+  <div class="hdr-sep"></div>
+  <button class="hdr-btn" onclick="openDrawer('opslaan')" title="Opslaan / laden (S)"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Bestand</button>
+  <div class="hdr-sep"></div>
+  <span id="autosave-status"></span>
+  <button class="hdr-btn" id="undo-btn" onclick="undo()" title="Ongedaan maken (Ctrl+Z)" title="Ongedaan maken (Ctrl+Z)" disabled style="opacity:0.45"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>Ongedaan</button>
+</header>
+
+<div class="app-body">
+  <div class="unplanned-strip" id="unplanned-strip">
+    <span class="u-label">Te plannen</span>
+    <div class="u-chips" id="u-chips"></div>
+  </div>
+  <div class="agenda-area">
+    <div class="day-header-row" id="day-header-row"><div class="time-spacer"></div></div>
+    <div class="agenda-scroll" id="agenda-scroll">
+      <div class="agenda-grid" id="agenda-grid"><div class="time-gutter" id="time-gutter"></div></div>
+    </div>
+  </div>
+  <div class="optimizer-bar" id="optimizer-bar">
+    <span class="opt-label">✦ Voorstel</span>
+    <div style="display:flex;align-items:center;gap:7px" id="opt-nav">
+      <button class="btn" onclick="vorigeV()">◀</button>
+      <span id="vteller" style="font-size:12px;color:var(--text-2);min-width:36px;text-align:center">1/3</span>
+      <button class="btn" onclick="volgendeV()">▶</button>
+      <span class="score-badge" id="sbadge"></span>
+      <button class="btn primary" onclick="accepteerV()">✓ Gebruik dit</button>
+    </div>
+    <button class="btn" onclick="sluitOptimizer()" style="margin-left:auto">Annuleren</button>
+  </div>
+  <div id="warnings-area" class="warnings-area"></div>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-hdr">
+    <span class="drawer-title" id="drawer-title">Instellingen</span>
+    <button class="drawer-close" onclick="closeDrawer()">×</button>
+  </div>
+  <div class="drawer-tabs" id="drawer-tabs">
+    <button class="d-tab" data-tab="scholen"    onclick="switchTab('scholen')">Scholen</button>
+    <button class="d-tab" data-tab="leerlingen" onclick="switchTab('leerlingen')">Leerlingen</button>
+    <button class="d-tab" data-tab="werktijden" onclick="switchTab('werktijden')">Werktijden</button>
+    <button class="d-tab" data-tab="reistijden" onclick="switchTab('reistijden')">Reistijden</button>
+    <button class="d-tab" data-tab="opslaan"    onclick="switchTab('opslaan')">Bestand</button>
+  </div>
+  <div class="drawer-body">
+    <div class="d-section" id="tab-scholen">
+      <label class="f-label">School toevoegen</label>
+      <div class="f-row"><div class="autocomplete-wrap"><input class="f-input" id="school-naam" placeholder="Zoek schoolnaam…" autocomplete="off" oninput="zoekSchool(this.value)" onblur="sluitSuggesties()"><div class="suggestions" id="suggestions"></div></div></div>
+      <div class="f-row"><input class="f-input" id="school-adres" placeholder="Adres (auto ingevuld)" style="flex:2"><button class="btn primary" onclick="addSchool()">+ Voeg toe</button></div>
+      <div class="item-list" id="school-list"></div>
+    </div>
+    <div class="d-section" id="tab-leerlingen">
+      <label class="f-label">Leerling toevoegen</label>
+      <div class="f-row">
+        <input class="f-input" id="ll-naam" placeholder="Naam leerling">
+        <select class="f-select" id="ll-school"><option value="">— School —</option></select>
+        <select class="f-select" id="ll-freq" style="max-width:80px"><option value="1">1×/week</option><option value="2">2×/week</option></select>
+      </div>
+      <div class="f-row">
+        <label style="font-size:12px;color:var(--text-2);align-self:center">Sessieduur:</label>
+        <select class="f-select" id="ll-duur" style="max-width:110px"><option value="2">30 min</option><option value="1">15 min</option><option value="3">45 min</option><option value="4">60 min</option></select>
+        <button class="btn primary" onclick="addLeerling()">+ Voeg toe</button>
+      </div>
+      <div class="item-list" id="ll-list"></div>
+    </div>
+    <div class="d-section" id="tab-werktijden">
+      <label class="f-label">Werkdagen &amp; tijden</label>
+      <div class="day-grid" id="day-grid"></div>
+    </div>
+    <div class="d-section" id="tab-reistijden">
+      <label class="f-label">Beweegtijd (overhead)</label>
+      <div class="overhead-row">
+        <input type="number" class="f-input" id="overhead-input" value="15" min="0" max="60" onchange="reisOverhead=parseInt(this.value)||0;renderAgenda()">
+        <span class="overhead-label">minuten standaard beweegtijd<br><span style="font-size:10px;color:var(--text-3)">Inpakken · lopen naar auto · parkeren · klaarleggen</span></span>
+      </div>
+      <label class="f-label">Reistijd per schoolpaar (alleen rijtijd)</label>
+      <button class="btn" onclick="berekenAlleReistijden()" style="margin-bottom:10px">↺ Berekenen via adres</button>
+      <div id="rt-table-wrap"></div>
+      <div class="rt-status" id="rt-status"></div>
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border)">
+        <label class="f-label">Kilometerregistratie</label>
+        <div style="font-size:10px;color:var(--text-3);margin-bottom:8px">Heen en terug per dag, inclusief thuis als adres is ingevuld.</div>
+        <div class="f-row" style="gap:6px;align-items:center">
+          <input class="f-input" id="thuis-adres-input" placeholder="Thuisadres (bijv. Dorpsstraat 1, Breda)" oninput="thuisAdres=this.value">
+          <button class="btn" onclick="berekenThuisKm()" style="flex-shrink:0">&#8634; Bereken</button>
+        </div>
+        <div class="rt-status" id="km-status" style="margin-bottom:6px;min-height:14px"></div>
+        <div id="km-panel"></div>
+      </div>
+    </div>
+    <div class="d-section" id="tab-opslaan">
+      <label class="f-label">Rooster exporteren &amp; importeren</label>
+      <div class="f-row" style="gap:6px;align-items:center;margin-bottom:6px">
+        <input class="f-input" id="export-naam" placeholder="Bestandsnaam (bijv. weekrooster-marloes)" style="flex:2">
+        <span style="font-size:11px;color:var(--text-3);flex-shrink:0">.json</span>
+      </div>
+      <div class="save-actions">
+        <button class="btn" onclick="slaOp()">⬇ Opslaan / Delen (.json)</button>
+        <button class="btn" onclick="laadOp()">⬆ Laden vanuit .json</button>
+        <button class="btn" style="color:var(--danger);border-color:var(--danger)" onclick="cacheWissen()">&#128465; Cache wissen</button>
+        <button class="btn" onclick="window.print()">🖨 Afdrukken (A4)</button>
+        <button class="btn danger" onclick="clearAll()">🗑 Alles wissen</button>
+      </div>
+      <div style="font-size:10px;color:var(--text-3);margin-top:8px;line-height:1.6">Het rooster wordt <em>automatisch bijgehouden</em> zolang je de pagina open hebt. Gebruik <em>Exporteren</em> om een back-up te bewaren en op een andere keer verder te gaan.</div>
+      <div class="rt-status" id="save-msg" style="margin-top:10px"></div>
+      <input type="file" id="file-input" accept=".json" style="display:none" onchange="laadBestand(event)">
+    </div>
+  </div>
+</div>
+
+<!-- Edit leerling modal -->
+<div class="modal-backdrop" id="edit-modal">
+  <div class="modal">
+    <h3>Leerling bewerken</h3>
+    <div class="f-row"><label class="f-label" style="margin-bottom:4px">Naam</label><input class="f-input" id="edit-naam" style="width:100%"></div>
+    <div class="f-row"><label class="f-label" style="margin-bottom:4px">School</label><select class="f-select" id="edit-school" style="width:100%"></select></div>
+    <div class="f-row" style="gap:12px">
+      <div style="flex:1"><label class="f-label" style="margin-bottom:4px">Frequentie</label><select class="f-select" id="edit-freq" style="width:100%"><option value="1">1× per week</option><option value="2">2× per week</option></select></div>
+      <div style="flex:1"><label class="f-label" style="margin-bottom:4px">Sessieduur</label><select class="f-select" id="edit-duur" style="width:100%"><option value="2">30 min</option><option value="1">15 min</option><option value="3">45 min</option><option value="4">60 min</option></select></div>
+    </div>
+    <div class="modal-section">
+      <h4>Blokkades — leerling is niet beschikbaar</h4>
+      <div id="blokkade-list"></div>
+      <div style="font-size:10px;color:var(--text-3);margin:6px 0 4px">Nieuwe blokkade toevoegen:</div>
+      <div class="add-blokkade-row">
+        <select class="f-select" id="blok-dag" style="flex:0 0 100px"><option value="0">Maandag</option><option value="1">Dinsdag</option><option value="2">Woensdag</option><option value="3">Donderdag</option><option value="4">Vrijdag</option></select>
+        <input type="time" class="f-input" id="blok-van" value="09:00" style="flex:0 0 82px">
+        <span style="align-self:center;font-size:11px;flex-shrink:0">–</span>
+        <input type="time" class="f-input" id="blok-tot" value="10:00" style="flex:0 0 82px">
+        <input class="f-input" id="blok-reden" placeholder="Reden (bijv. Gym)" style="min-width:0">
+        <button class="btn sm primary" onclick="addBlokkade()" title="Voeg toe + nog een blokkade">+ Nog een</button>
+      </div>
+      <div style="font-size:10px;color:var(--text-3);margin-top:6px">Klik <em>Opslaan</em> om alles op te slaan. Gebruik <em>+ Nog een</em> om meerdere blokkades achter elkaar toe te voegen.</div>
+    </div>
+    <div class="modal-actions"><button class="btn" onclick="sluitEditModal()">Annuleren</button><button class="btn primary" onclick="slaEditOp()">Opslaan</button></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="app-toast" id="app-toast"></div>
+
+<!-- School bewerken modal -->
+<div class="modal-backdrop" id="school-edit-modal">
+  <div class="modal">
+    <h3>School bewerken</h3>
+    <div class="f-row"><label class="f-label" style="margin-bottom:4px">Naam</label><input class="f-input" id="edit-sc-naam" style="width:100%"></div>
+    <div class="f-row"><label class="f-label" style="margin-bottom:4px">Adres</label><input class="f-input" id="edit-sc-adres" placeholder="Straat nr, Stad" style="width:100%"></div>
+    <div class="rt-status" id="sc-edit-status" style="margin-top:6px;min-height:16px"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="sluitSchoolEditModal()">Annuleren</button>
+      <button class="btn primary" id="sc-edit-opslaan" onclick="slaSchoolOp()">Opslaan &amp; herbereken</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══ CONSTANTS ═══
+const DAGEN = ['Maandag','Dinsdag','Woensdag','Donderdag','Vrijdag'];
+const SLOT_MIN    = 15;       // minutes per grid slot
+const GRID_START  = 7 * 60;  // 07:00
+const GRID_END    = 19 * 60; // 19:00
+const GRID_SLOTS  = (GRID_END - GRID_START) / SLOT_MIN; // 48
+const SH          = 30;       // px per slot
+
+const PALETTEN = [
+  {bg:'#DBEAFE',border:'#2563EB',text:'#1E3A8A',streep:'#2563EB',dag:'#EFF6FF'},
+  {bg:'#DCFCE7',border:'#16A34A',text:'#14532D',streep:'#16A34A',dag:'#F0FDF4'},
+  {bg:'#FCE7F3',border:'#DB2777',text:'#831843',streep:'#DB2777',dag:'#FDF2F8'},
+  {bg:'#FEF3C7',border:'#D97706',text:'#78350F',streep:'#D97706',dag:'#FFFBEB'},
+  {bg:'#EDE9FE',border:'#7C3AED',text:'#4C1D95',streep:'#7C3AED',dag:'#F5F3FF'},
+  {bg:'#FFEDD5',border:'#EA580C',text:'#7C2D12',streep:'#EA580C',dag:'#FFF7ED'},
+  {bg:'#CFFAFE',border:'#0891B2',text:'#164E63',streep:'#0891B2',dag:'#ECFEFF'},
+  {bg:'#FECDD3',border:'#E11D48',text:'#881337',streep:'#E11D48',dag:'#FFF1F2'},
+];
+
+// ═══ STATE ═══
+let scholen = [], leerlingen = [];
+let dagInst = DAGEN.map(d => ({naam:d, vrij:false, start:'08:00', eind:'17:00'}));
+let ingepland = {}, gepind = {}, reistijden = {};
+let reistijdenCustom = {}; // rtKey → totaalMinuten (manual override incl overhead)
+let overReistijd = new Set(); // 'dagIdx_blokIdx' sessions placed over travel time
+let reisOverhead = 15; // minutes
+let voorstellen = [], huidigV = -1, dragState = null;
+let zoekTimer = null, pendingSuggesties = [];
+let afstanden = {}; // rtKey → km
+let thuisAdres = ""; // voor km-registratie
+let thuisKm = {}; // schoolId → km van/naar thuis
+let thuisMinuten = {}; // schoolId → rijminuten thuis naar school
+let undoStack = [];
+const MAX_UNDO = 30;
+let editingSchoolId = null;
+let gebruikersnaam = "";
+
+// ═══ HELPERS ═══
+function pal(sid) {
+  const i = scholen.findIndex(s => s.id === sid);
+  return PALETTEN[i >= 0 ? i % PALETTEN.length : 0] ||
+    {bg:'#F0EFE9',border:'#C9C7BD',text:'#6B6964',streep:'#B4B2A9',dag:'#F5F4F0'};
+}
+function toMin(t) { const [h,m]=t.split(':').map(Number); return h*60+m; }
+function numSlots(dag) { return Math.max(0, Math.round((toMin(dag.eind)-toMin(dag.start))/SLOT_MIN)); }
+function slotToTijd(s, dagStart) {
+  const t = toMin(dagStart) + s * SLOT_MIN;
+  return `${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;
+}
+function rtKey(a,b) { return [a,b].sort().join('|'); }
+function getRT(a,b) { if(a===b) return 0; return reistijden[rtKey(a,b)] || 0; }
+// Travel slots = ceil((rijtijd + overhead) / SLOT_MIN), or 0 if rijtijd==0
+function rtSlotsTotaal(a,b) {
+  if(a===b) return 0;
+  const rt = getRT(a,b);
+  if(rt === 0) return 0;
+  return Math.ceil((rt + reisOverhead) / SLOT_MIN);
+}
+function llDuur(ll) { return ll?.duurSlots || 2; } // default 2 slots = 30 min
+function slotToGridY(dagStart, slot) {
+  return ((toMin(dagStart) - GRID_START) / SLOT_MIN + slot) * SH;
+}
+function tijdToSlot(dagStart, tijdStr) {
+  return Math.round((toMin(tijdStr) - toMin(dagStart)) / SLOT_MIN);
+}
+
+// ═══ CONSTRAINTS ═══
+function schoolBeschikbaar(schoolId, dagIdx, startSlot, duurSlots) {
+  const sc = scholen.find(s => s.id === schoolId);
+  if (!sc?.beschikbaarheid) return true;
+  const b = sc.beschikbaarheid[dagIdx];
+  if (b === null || b === false) return false;
+  if (b && b.start) {
+    const dag = dagInst[dagIdx];
+    const sessStart = toMin(dag.start) + startSlot * SLOT_MIN;
+    const sessEind  = sessStart + duurSlots * SLOT_MIN;
+    return sessStart >= toMin(b.start) && sessEind <= toMin(b.eind);
+  }
+  return true;
+}
+
+function leerlingBlokkade(llId, dagIdx, startSlot, duurSlots) {
+  const ll = leerlingen.find(l => l.id === llId);
+  if (!ll?.blokkades?.length) return null;
+  const di=parseInt(dagIdx), ss=parseInt(startSlot), sd=parseInt(duurSlots);
+  for (const bl of ll.blokkades) {
+    const bs=parseInt(bl.startSlot), bd=parseInt(bl.duurSlots);
+    if (parseInt(bl.dagIdx)!==di) continue;
+    if (ss < bs+bd && ss+sd > bs) return bl.reden || 'Niet beschikbaar';
+  }
+  return null;
+}
+
+function checkConstraints(llId, dagIdx, startSlot) {
+  const ll = leerlingen.find(l => l.id === llId);
+  if (!ll) return null;
+  const duur = llDuur(ll);
+  const dag  = dagInst[dagIdx];
+  const sc   = scholen.find(s => s.id === ll.schoolId);
+
+  if (dag.vrij) return 'Deze dag is vrij';
+
+  // School beschikbaarheid
+  if (sc?.beschikbaarheid) {
+    const b = sc.beschikbaarheid[dagIdx];
+    if (b === null || b === false)
+      return `${sc.naam} is op ${dag.naam} niet beschikbaar`;
+    if (b?.start) {
+      const sessStart = toMin(dag.start) + startSlot * SLOT_MIN;
+      const sessEind  = sessStart + duur * SLOT_MIN;
+      if (sessStart < toMin(b.start) || sessEind > toMin(b.eind))
+        return `${sc.naam} is alleen bereikbaar van ${b.start}–${b.eind}`;
+    }
+  }
+
+  // Leerling blokkade
+  const reden = leerlingBlokkade(llId, dagIdx, startSlot, duur);
+  if (reden) return `${ll.naam} heeft een blokkade: ${reden}`;
+
+  return null;
+}
+
+// ═══ TOAST ═══
+function showToast(msg) {
+  const t = document.getElementById('app-toast');
+  t.textContent = '⚠ ' + msg;
+  t.style.display = 'block';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.style.display = 'none'; }, 5000);
+}
+
+// ═══ DRAWER ═══
+function openDrawer(tab) {
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('drawer').classList.add('open');
+  switchTab(tab || 'scholen');
+}
+function closeDrawer() {
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('drawer').classList.remove('open');
+}
+function switchTab(name) {
+  document.querySelectorAll('.d-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.d-section').forEach(s => s.classList.toggle('active', s.id === 'tab-' + name));
+  document.getElementById('drawer-title').textContent =
+    {scholen:'Scholen',leerlingen:'Leerlingen',werktijden:'Werktijden',reistijden:'Reistijden',opslaan:'Opslaan & laden'}[name] || 'Instellingen';
+}
+
+// ═══ SCHOOL AUTOCOMPLETE ═══
+async function zoekSchool(q) {
+  clearTimeout(zoekTimer);
+  const sug = document.getElementById('suggestions');
+  if (q.length < 3) { sug.style.display = 'none'; return; }
+  zoekTimer = setTimeout(async () => {
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q+' school')}&format=json&limit=6&addressdetails=1&countrycodes=nl`,{headers:{'Accept-Language':'nl'}});
+      const d = await r.json();
+      pendingSuggesties = d;
+      if (!d.length) { sug.style.display = 'none'; return; }
+      sug.innerHTML = d.map((item,i) => {
+        const naam = item.namedetails?.name || item.display_name.split(',')[0];
+        const stad = item.address?.city||item.address?.town||item.address?.village||item.address?.municipality||'';
+        const straat = item.address?.road||'';
+        const info = [straat,stad].filter(Boolean).join(' · ') || item.display_name.split(',').slice(1,3).join(', ');
+        return `<div class="suggestion" onmousedown="kiesSuggestie(${i})"><div class="sug-name">${naam}</div><div class="sug-addr">${info}</div></div>`;
+      }).join('');
+      sug.style.display = 'block';
+    } catch(e) { sug.style.display = 'none'; }
+  }, 350);
+}
+function kiesSuggestie(i) {
+  const item = pendingSuggesties[i];
+  if (!item) return;
+  const naam = item.namedetails?.name || item.display_name.split(',')[0];
+  const stad = item.address?.city||item.address?.town||item.address?.village||item.address?.municipality||'';
+  const straat = item.address?.road||'';
+  const adres = [straat,stad].filter(Boolean).join(', ') || item.display_name.split(',').slice(0,3).join(', ').trim();
+  document.getElementById('school-naam').value = naam;
+  document.getElementById('school-adres').value = adres;
+  document.getElementById('suggestions').style.display = 'none';
+}
+function sluitSuggesties() { setTimeout(() => { const s=document.getElementById('suggestions'); if(s)s.style.display='none'; }, 200); }
+
+// ═══ SCHOLEN ═══
+function addSchool() {
+  const naam = document.getElementById('school-naam').value.trim();
+  const adres = document.getElementById('school-adres').value.trim();
+  if (!naam) return;
+  pushUndo(); scholen.push({id:Date.now()+'s', naam, adres, beschikbaarheid:{}});
+  document.getElementById('school-naam').value='';
+  document.getElementById('school-adres').value='';
+  document.getElementById('suggestions').style.display='none';
+  renderScholen(); renderSelSchool(); renderRTMatrix();
+}
+function verwijderSchool(id) {
+  const sc = scholen.find(s => s.id === id);
+  if (!sc) return;
+  const aantalLeerlingen = leerlingen.filter(l => l.schoolId === id).length;
+  const msg = aantalLeerlingen > 0
+    ? `Weet je zeker dat je "${sc.naam}" wilt verwijderen?\n\nLet op: ook ${aantalLeerlingen} leerling${aantalLeerlingen > 1 ? 'en' : ''} van deze school worden verwijderd.`
+    : `Weet je zeker dat je "${sc.naam}" wilt verwijderen?`;
+  if (!confirm(msg)) return;
+  pushUndo();
+  scholen = scholen.filter(s => s.id !== id);
+  leerlingen = leerlingen.filter(l => l.schoolId !== id);
+  Object.keys(ingepland).forEach(d => { ingepland[d] = (ingepland[d]||[]).filter(b => b.schoolId !== id); });
+  renderScholen(); renderSelSchool(); renderLeerlingen(); renderRTMatrix(); renderAgenda();
+}
+
+function toggleSchoolAvail(id) {
+  const el = document.getElementById('avail-' + id);
+  if (el) el.classList.toggle('open');
+}
+
+function setSchoolDagBeschikbaar(schoolId, dagIdx, beschikbaar) {
+  const sc = scholen.find(s => s.id === schoolId);
+  if (!sc) return;
+  if (!sc.beschikbaarheid) sc.beschikbaarheid = {};
+  sc.beschikbaarheid[dagIdx] = beschikbaar ? undefined : null;
+  // Re-render only this school's avail rows, keep panel open
+  renderScholenAvailRow(schoolId, dagIdx);
+  renderAgenda();
+}
+function setSchoolDagTijd(schoolId, dagIdx, field, val) {
+  const sc = scholen.find(s => s.id === schoolId);
+  if (!sc) return;
+  if (!sc.beschikbaarheid) sc.beschikbaarheid = {};
+  if (!sc.beschikbaarheid[dagIdx] || sc.beschikbaarheid[dagIdx] === null)
+    sc.beschikbaarheid[dagIdx] = {start:'08:00', eind:'15:00'};
+  sc.beschikbaarheid[dagIdx][field] = val;
+  renderAgenda(); // no re-render of HTML needed, input value already updated
+}
+function setSchoolDagBeperkt(schoolId, dagIdx, beperkt) {
+  const sc = scholen.find(s => s.id === schoolId);
+  if (!sc) return;
+  if (!sc.beschikbaarheid) sc.beschikbaarheid = {};
+  sc.beschikbaarheid[dagIdx] = beperkt ? {start:'08:00', eind:'15:00'} : undefined;
+  renderScholenAvailRow(schoolId, dagIdx);
+  renderAgenda();
+}
+
+// Re-render only one day row within a school's avail panel (keeps panel open)
+function renderScholenAvailRow(schoolId, dagIdx) {
+  const sc = scholen.find(s => s.id === schoolId);
+  if (!sc) return;
+  const panel = document.getElementById('avail-' + schoolId);
+  if (!panel) { renderScholen(); return; }
+  // Rebuild just the day row in-place
+  const rows = panel.querySelectorAll('.avail-day-row');
+  // Find the row index (non-vrij days only)
+  const werkDagen = DAGEN.map((d,i)=>i).filter(i=>!dagInst[i].vrij);
+  const rowIdx = werkDagen.indexOf(dagIdx);
+  if (rowIdx < 0 || !rows[rowIdx]) { renderScholen(); return; }
+  const b = sc.beschikbaarheid?.[dagIdx];
+  const dNaam = DAGEN[dagIdx];
+  rows[rowIdx].outerHTML = buildAvailRow(sc.id, dagIdx, dNaam, b);
+}
+
+function buildAvailRow(schoolId, dagIdx, dNaam, b, beschikbaar, beperkt) {
+  // b===undefined → default: whole day available
+  // b===null      → explicitly not available
+  // b==={...}     → available with time restriction
+  const isAvail = b !== null && b !== false; // undefined = available
+  const isBeperkt = isAvail && b && typeof b === 'object';
+  return `<div class="avail-day-row">
+    <span class="avail-day-name">${dNaam.substring(0,2)}</span>
+    <label class="avail-toggle">
+      <input type="checkbox" ${isAvail?'checked':''}
+        onchange="setSchoolDagBeschikbaar('${schoolId}',${dagIdx},this.checked)">
+      Beschikbaar
+    </label>
+    ${isAvail ? `<label class="avail-toggle" style="margin-left:8px">
+      <input type="checkbox" ${isBeperkt?'checked':''}
+        onchange="setSchoolDagBeperkt('${schoolId}',${dagIdx},this.checked)">
+      Beperkt tijdvenster
+    </label>` : ''}
+    ${isBeperkt ? `<div class="avail-times">
+      <input type="time" value="${b?.start||'08:00'}" onchange="setSchoolDagTijd('${schoolId}',${dagIdx},'start',this.value)">
+      <span>–</span>
+      <input type="time" value="${b?.eind||'15:00'}" onchange="setSchoolDagTijd('${schoolId}',${dagIdx},'eind',this.value)">
+    </div>` : ''}
+  </div>`;
+}
+
+function renderScholen() {
+  // Remember which avail panels are open
+  const openIds = new Set();
+  scholen.forEach(s => { const el=document.getElementById('avail-'+s.id); if(el&&el.classList.contains('open')) openIds.add(s.id); });
+
+  const el = document.getElementById('school-list');
+  el.innerHTML = scholen.map(s => {
+    const p = pal(s.id);
+    const stadsNaam = s.adres ? s.adres.split(',').map(x=>x.trim()).filter(Boolean).slice(-1)[0] || '' : '';
+    const beschAvail = s.beschikbaarheid || {};
+    const availRows = DAGEN.map((dNaam, di) => {
+      if (dagInst[di].vrij) return '';
+      const b = beschAvail[di];
+      return buildAvailRow(s.id, di, dNaam, b);
+    }).join('');
+    return `<div class="item-card" style="flex-wrap:wrap;align-items:flex-start">
+      <div style="display:flex;align-items:center;gap:8px;width:100%">
+        <div class="item-swatch" style="background:${p.border}"></div>
+        <span class="item-name">${s.naam}</span>
+        <span class="item-sub">${stadsNaam}</span>
+        <button class="avail-expand" onclick="toggleSchoolAvail('${s.id}')">▾ Beschikbaarheid</button>
+        <button class="btn" onclick="editSchool('${s.id}')" title="Naam/adres bewerken" style="height:24px;padding:0 8px;font-size:13px;flex-shrink:0">✎</button>
+        <button class="remove-btn" onclick="verwijderSchool('${s.id}')">×</button>
+      </div>
+      <div class="avail-details" id="avail-${s.id}" style="width:100%;margin-top:6px">
+        ${availRows || '<div style="padding:8px 10px;font-size:11px;color:var(--text-3)">Stel per dag in wanneer beschikbaar</div>'}
+      </div>
+    </div>`;
+  }).join('') || '<div style="font-size:12px;color:var(--text-3);padding:8px 0">Nog geen scholen</div>';
+
+  // Restore open panels
+  openIds.forEach(id => { const el=document.getElementById('avail-'+id); if(el) el.classList.add('open'); });
+}
+function renderSelSchool() {
+  document.getElementById('ll-school').innerHTML =
+    '<option value="">— School —</option>' + scholen.map(s=>`<option value="${s.id}">${s.naam}</option>`).join('');
+}
+
+// ═══ LEERLINGEN ═══
+function addLeerling() {
+  const naam = document.getElementById('ll-naam').value.trim();
+  const schoolId = document.getElementById('ll-school').value;
+  const freq = parseInt(document.getElementById('ll-freq').value)||1;
+  const duurSlots = parseInt(document.getElementById('ll-duur').value)||2;
+  if (!naam || !schoolId) return;
+  pushUndo(); leerlingen.push({id:Date.now()+'l', naam, schoolId, freq, duurSlots, blokkades:[]});
+  document.getElementById('ll-naam').value='';
+  renderLeerlingen(); renderAgenda();
+}
+function verwijderLeerling(id) {
+  const ll = leerlingen.find(l => l.id === id);
+  if (!ll) return;
+  const sc = scholen.find(s => s.id === ll.schoolId);
+  const ingeplandOp = DAGEN.filter((_,di) => (ingepland[di]||[]).some(b => b.llId === id));
+  const dagenTekst = ingeplandOp.length > 0
+    ? `\n\nLet op: ${ll.naam} staat ingepland op ${ingeplandOp.join(', ')}.`
+    : '';
+  if (!confirm(`Weet je zeker dat je ${ll.naam}${sc ? ' ('+sc.naam+')' : ''} wilt verwijderen?${dagenTekst}`)) return;
+  pushUndo();
+  leerlingen = leerlingen.filter(l => l.id !== id);
+  Object.keys(ingepland).forEach(d => { ingepland[d]=(ingepland[d]||[]).filter(b=>b.llId!==id); });
+  renderLeerlingen(); renderAgenda();
+}
+function renderLeerlingen() {
+  const gesorteerd = [...leerlingen].sort((a,b) => {
+    const sa = scholen.find(s=>s.id===a.schoolId)?.naam||'';
+    const sb = scholen.find(s=>s.id===b.schoolId)?.naam||'';
+    if (sa!==sb) return sa.localeCompare(sb,'nl');
+    return a.naam.localeCompare(b.naam,'nl');
+  });
+  const duurLabel = {1:'15 min',2:'30 min',3:'45 min',4:'60 min'};
+  document.getElementById('ll-list').innerHTML = gesorteerd.map(ll => {
+    const s = scholen.find(x=>x.id===ll.schoolId);
+    const p = pal(ll.schoolId);
+    const d = duurLabel[llDuur(ll)] || llDuur(ll)*15+' min';
+    const blokCount = (ll.blokkades||[]).length;
+    return `<div class="item-card">
+      <div class="item-swatch" style="background:${p.border}"></div>
+      <span class="item-name">${ll.naam}</span>
+      <span class="item-sub">${s?s.naam:'?'} · ${ll.freq}×/wk · ${d}${blokCount?` · ${blokCount} blokkade${blokCount>1?'s':''}`:''}
+      </span>
+      <button class="remove-btn" title="Bewerken" onclick="openEditModal('${ll.id}')" style="color:var(--accent)">✎</button>
+      <button class="remove-btn" onclick="verwijderLeerling('${ll.id}')">×</button>
+    </div>`;
+  }).join('') || '<div style="font-size:12px;color:var(--text-3);padding:8px 0">Nog geen leerlingen</div>';
+}
+
+// ═══ EDIT MODAL ═══
+let editingLlId = null;
+function openEditModal(id) {
+  editingLlId = id;
+  const ll = leerlingen.find(l=>l.id===id);
+  if (!ll) return;
+  document.getElementById('edit-naam').value = ll.naam;
+  document.getElementById('edit-school').innerHTML =
+    scholen.map(s=>`<option value="${s.id}" ${s.id===ll.schoolId?'selected':''}>${s.naam}</option>`).join('');
+  document.getElementById('edit-freq').value = ll.freq;
+  document.getElementById('edit-duur').value = llDuur(ll);
+  renderBlokkades(ll);
+  // Reset invoervelden zodat ze bij Opslaan niet per ongeluk een lege blokkade aanmaken
+  document.getElementById('blok-van').value   = '';
+  document.getElementById('blok-tot').value   = '';
+  document.getElementById('blok-reden').value = '';
+  document.getElementById('edit-modal').classList.add('open');
+}
+function sluitEditModal() { document.getElementById('edit-modal').classList.remove('open'); editingLlId=null; }
+function slaEditOp() {
+  if (!editingLlId) return;
+  // Auto-save a pending blokkade if the user filled in a time range
+  if (pendingBlokkadeIngevuld()) addBlokkade();
+  const ll = leerlingen.find(l=>l.id===editingLlId);
+  if (!ll) return;
+  pushUndo();
+  const oudeSchool = ll.schoolId;
+  ll.naam = document.getElementById('edit-naam').value.trim() || ll.naam;
+  ll.schoolId = document.getElementById('edit-school').value || ll.schoolId;
+  ll.freq = parseInt(document.getElementById('edit-freq').value)||1;
+  ll.duurSlots = parseInt(document.getElementById('edit-duur').value)||2;
+  if (ll.schoolId !== oudeSchool) {
+    Object.keys(ingepland).forEach(d=>{(ingepland[d]||[]).forEach(b=>{if(b.llId===editingLlId)b.schoolId=ll.schoolId;});});
+  }
+  sluitEditModal();
+  renderLeerlingen(); renderAgenda();
+}
+
+function renderBlokkades(ll) {
+  const list = document.getElementById('blokkade-list');
+  const blks = ll.blokkades || [];
+  if (!blks.length) {
+    list.innerHTML = '<div style="font-size:11px;color:var(--text-3);margin-bottom:6px;padding:4px 0">Geen blokkades</div>';
+    return;
+  }
+  list.innerHTML = blks.map((bl,i) => {
+    const dagNaam = DAGEN[bl.dagIdx] || '?';
+    const dagStart = dagInst[bl.dagIdx]?.start || '08:00';
+    const van = slotToTijd(bl.startSlot, dagStart);
+    const tot = slotToTijd(bl.startSlot + bl.duurSlots, dagStart);
+    return `<div class="blokkade-item">
+      <span style="font-weight:500;min-width:70px">${dagNaam.substring(0,2)}</span>
+      <span style="min-width:90px;font-variant-numeric:tabular-nums">${van} – ${tot}</span>
+      <span style="flex:1;color:var(--text-2)">${bl.reden || '–'}</span>
+      <button class="remove-btn" data-idx="${i}" data-llid="${ll.id}"
+        style="min-width:28px;min-height:28px;font-size:18px;padding:0 4px"
+        title="Blokkade verwijderen">×</button>
+    </div>`;
+  }).join('');
+  // Event delegation via addEventListener (betrouwbaarder dan inline onclick)
+  list.querySelectorAll('.remove-btn[data-llid]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const llId = btn.dataset.llid;
+      const idx  = parseInt(btn.dataset.idx);
+      const leer = leerlingen.find(l=>l.id===llId);
+      if (!leer) return;
+      try { pushUndo(); } catch(err) { console.warn('pushUndo failed:', err); }
+      leer.blokkades.splice(idx, 1);
+      renderBlokkades(leer);
+      renderAgenda();
+    });
+  });
+}
+
+function pendingBlokkadeIngevuld() {
+  // Check if the user has entered a meaningful blokkade (time range differs or reden filled)
+  const van  = document.getElementById('blok-van').value;
+  const tot  = document.getElementById('blok-tot').value;
+  const reden = document.getElementById('blok-reden').value.trim();
+  return van && tot && toMin(tot) > toMin(van);
+}
+
+function addBlokkade() {
+  if (!editingLlId) return;
+  const ll = leerlingen.find(l=>l.id===editingLlId);
+  if (!ll) return;
+  if (!pendingBlokkadeIngevuld()) return;
+  const dagIdx = parseInt(document.getElementById('blok-dag').value);
+  const van    = document.getElementById('blok-van').value;
+  const tot    = document.getElementById('blok-tot').value;
+  const reden  = document.getElementById('blok-reden').value.trim();
+  const dagStart = dagInst[dagIdx]?.start || '08:00';
+  const startSlot = Math.round((toMin(van) - toMin(dagStart)) / SLOT_MIN);
+  const duurSlots = Math.max(1, Math.round((toMin(tot) - toMin(van)) / SLOT_MIN));
+  if (!ll.blokkades) ll.blokkades = [];
+  ll.blokkades.push({dagIdx, startSlot, duurSlots, reden});
+  // Reset only reden, keep day/time for quick adding of similar blokkades
+  document.getElementById('blok-reden').value = '';
+  renderBlokkades(ll);
+}
+function verwijderBlokkade(idx) {
+  const ll = leerlingen.find(l=>l.id===editingLlId);
+  if (!ll) { console.warn('verwijderBlokkade: editingLlId not set'); return; }
+  try { pushUndo(); } catch(err) { console.warn('pushUndo failed:', err); }
+  ll.blokkades.splice(idx, 1);
+  renderBlokkades(ll);
+  renderAgenda();
+}
+
+// ═══ UNPLANNED STRIP ═══
+function renderUnplanned() {
+  const geplende = {};
+  DAGEN.forEach((_,di) => { (ingepland[di]||[]).forEach(b=>{if(b.type==='sessie'&&b.llId) geplende[b.llId]=(geplende[b.llId]||0)+1;}); });
+  const chips = [];
+  leerlingen.forEach(ll => { const rest=ll.freq-(geplende[ll.id]||0); for(let i=0;i<rest;i++) chips.push(ll); });
+  const strip = document.getElementById('unplanned-strip');
+  strip.classList.toggle('visible', chips.length > 0);
+  document.getElementById('u-chips').innerHTML = chips.map(ll => {
+    const p = pal(ll.schoolId);
+    return `<div class="u-chip" style="background:${p.bg};border-color:${p.border};color:${p.text}" onpointerdown="chipPointerDown(event,'${ll.id}','${ll.schoolId}')"><div class="u-dot" style="background:${p.border}"></div>${ll.naam}</div>`;
+  }).join('');
+}
+function toonBeschikbaarheidsOverlay(llId) {
+  if(!llId) return;
+  const ll = leerlingen.find(l => l.id === llId);
+  if(!ll) return;
+  const sc = scholen.find(s => s.id === ll.schoolId);
+
+  DAGEN.forEach((_, di) => {
+    const col = document.getElementById(`dcol-${di}`);
+    const overlay = col?.querySelector('.avail-overlay');
+    if(!overlay) return;
+    const dag = dagInst[di];
+    if(dag.vrij) return;
+
+    overlay.innerHTML = '';
+    const ws = (toMin(dag.start) - GRID_START) / SLOT_MIN;
+    const we = (toMin(dag.eind)  - GRID_START) / SLOT_MIN;
+
+    // Base: light green for full working day
+    const base = document.createElement('div');
+    base.className = 'avail-seg avail-ok';
+    base.style.cssText = `top:${ws*SH}px;height:${(we-ws)*SH}px`;
+    overlay.appendChild(base);
+
+    // School unavailability
+    const b = sc?.beschikbaarheid?.[di];
+    if(b === null || b === false) {
+      // Whole day unavailable — overlay entire working day
+      addAvailSeg(overlay, ws, we, 'avail-school', 'School niet beschikbaar');
+    } else if(b?.start) {
+      const bs = (toMin(b.start) - GRID_START) / SLOT_MIN;
+      const be = (toMin(b.eind)  - GRID_START) / SLOT_MIN;
+      if(bs > ws) addAvailSeg(overlay, ws, bs, 'avail-school', `School voor ${b.start}`);
+      if(be < we) addAvailSeg(overlay, be, we, 'avail-school', `School na ${b.eind}`);
+    }
+
+    overlay.classList.add('vis');
+  });
+}
+
+function addAvailSeg(overlay, slotTop, slotBot, cls, label) {
+  const seg = document.createElement('div');
+  seg.className = `avail-seg ${cls}`;
+  seg.style.cssText = `top:${slotTop*SH}px;height:${(slotBot-slotTop)*SH}px`;
+  if(label) {
+    const lbl = document.createElement('div');
+    lbl.className = 'avail-label';
+    lbl.textContent = label;
+    seg.appendChild(lbl);
+  }
+  overlay.appendChild(seg);
+}
+
+function verbergBeschikbaarheidsOverlay() {
+  document.querySelectorAll('.avail-overlay').forEach(o => o.classList.remove('vis'));
+}
+
+function chipPointerDown(e, llId, schoolId) {
+  if(e.pointerType==='mouse' && e.button!==0) return;
+  e.preventDefault();
+  dragState = {bron:'strip', llId, schoolId, type:'sessie'};
+  startPointerDrag(e, dragState);
+  toonBeschikbaarheidsOverlay(llId);
+}
+
+// ═══ DAG INSTELLINGEN ═══
+function renderDagInst() {
+  document.getElementById('day-grid').innerHTML = dagInst.map((dag,i) => `
+    <div class="day-card ${dag.vrij?'off':''}">
+      <div class="day-card-name"><span>${dag.naam}</span><span class="day-toggle" onclick="toggleVrij(${i})">${dag.vrij?'Werkdag':'Vrij'}</span></div>
+      ${!dag.vrij?`<div class="t-fields">Van <input type="time" value="${dag.start}" onchange="setDagTijd(${i},'start',this.value)"> tot <input type="time" value="${dag.eind}" onchange="setDagTijd(${i},'eind',this.value)"></div>`:'<div style="font-size:10px;color:var(--text-3)">Geen sessies</div>'}
+    </div>`).join('');
+  updatePrintClip(); // altijd bijwerken als dagInst verandert (ook na JSON-laden)
+}
+function toggleVrij(i) { pushUndo(); dagInst[i].vrij=!dagInst[i].vrij; renderDagInst(); updatePrintClip(); renderAgenda(); }
+function setDagTijd(i,f,v) { pushUndo(); dagInst[i][f]=v; renderAgenda(); }
+
+// ═══ REISTIJDEN ═══
+function renderRTMatrix() {
+  const wrap = document.getElementById('rt-table-wrap');
+  if (scholen.length < 2) { wrap.innerHTML='<div style="font-size:12px;color:var(--text-3)">Voeg minimaal 2 scholen toe</div>'; return; }
+  let html='<table class="rt-table"><tr><th></th>';
+  scholen.forEach(s=>{html+=`<th>${s.naam.substring(0,8)}</th>`;});
+  html+='</tr>';
+  scholen.forEach((sa,i)=>{
+    html+=`<tr><th>${sa.naam.substring(0,8)}</th>`;
+    scholen.forEach((sb,j)=>{
+      if(i===j){html+='<td style="background:var(--surface-2)">—</td>';return;}
+      const val=reistijden[rtKey(sa.id,sb.id)]||'';
+      html+=`<td><input type="number" min="0" max="180" value="${val}" onchange="reistijden['${rtKey(sa.id,sb.id)}']=parseInt(this.value)||0;renderAgenda()"></td>`;
+    });
+    html+='</tr>';
+  });
+  wrap.innerHTML=html+'</table>';
+}
+async function geocodeer(adres) {
+  try { const r=await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(adres)}&format=json&limit=1`,{headers:{'Accept-Language':'nl'}}); const d=await r.json(); if(d&&d[0])return{lat:parseFloat(d[0].lat),lon:parseFloat(d[0].lon)}; } catch(e){}
+  return null;
+}
+async function berekenAlleReistijden() {
+  if(scholen.length<2)return;
+  const st=document.getElementById('rt-status'); st.textContent='Berekenen…';
+  const coords={};
+  for(const s of scholen){coords[s.id]=await geocodeer(s.adres);await new Promise(r=>setTimeout(r,300));}
+  for(let i=0;i<scholen.length;i++){for(let j=i+1;j<scholen.length;j++){
+    const ca=coords[scholen[i].id],cb=coords[scholen[j].id];if(!ca||!cb)continue;
+    try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${ca.lon},${ca.lat};${cb.lon},${cb.lat}?overview=false`);const d=await r.json();if(d.routes?.[0]){reistijden[rtKey(scholen[i].id,scholen[j].id)]=Math.round(d.routes[0].duration/60);afstanden[rtKey(scholen[i].id,scholen[j].id)]=Math.round(d.routes[0].distance/100)/10;}}catch(e){}
+    await new Promise(r=>setTimeout(r,300));
+  }}
+  st.textContent='✓ Bijgewerkt';
+  renderRTMatrix(); renderAgenda(); renderKmPanel();
+}
+
+// ═══ PAUZE ═══
+function addPauzeOpDag(di) {
+  if(dagInst[di].vrij) { showToast(`${DAGEN[di]} is een vrije dag`); return; }
+  const dag = dagInst[di];
+  const slots = numSlots(dag);
+
+  // Place pause right after the last planned block on this day
+  let eindSlot = 0;
+  (ingepland[di]||[]).forEach(b => {
+    const dur = b.type==='sessie'
+      ? llDuur(leerlingen.find(l=>l.id===b.llId))
+      : (b.duurSlots||2);
+    eindSlot = Math.max(eindSlot, b.startSlot + dur);
+  });
+
+  if(eindSlot + 2 > slots) {
+    showToast(`Geen ruimte meer na de sessies op ${dag.naam}`);
+    return;
+  }
+  if(!ingepland[di]) ingepland[di]=[];
+  ingepland[di].push({type:'pauze', llId:null, schoolId:null, startSlot:eindSlot, duurSlots:2});
+  ingepland[di].sort((a,b)=>a.startSlot-b.startSlot);
+  renderAgenda();
+}
+function addPauze() { addPauzeOpDag(0); }
+
+// ═══ TRAVEL TIME INSERTION ═══
+function voegReistijdToe(plan) {
+  const result={};
+  DAGEN.forEach((_,di)=>{result[di]=JSON.parse(JSON.stringify(plan[di]||[]));});
+  DAGEN.forEach((_,di)=>{
+    if(dagInst[di].vrij)return;
+    const sorted=[...result[di]].sort((a,b)=>a.startSlot-b.startSlot);
+    const nieuw=[];
+    let prevSessie=null;
+    let cursor=0; // tracks end of last placed block to prevent overlaps
+
+    // Thuis → eerste school blok
+    const firstSessie = sorted.find(b=>b.type==='sessie');
+    if(firstSessie && thuisMinuten[firstSessie.schoolId]){
+      const tm=Math.ceil(thuisMinuten[firstSessie.schoolId]/SLOT_MIN);
+      const scNaam=scholen.find(s=>s.id===firstSessie.schoolId)?.naam||'?';
+      nieuw.push({type:'reistijd',vanSchool:'__THUIS__',naarSchool:firstSessie.schoolId,
+        startSlot:0,totSlots:tm,rijMin:thuisMinuten[firstSessie.schoolId],
+        totaalMin:thuisMinuten[firstSessie.schoolId],isThuis:true});
+      cursor=tm; // schuif alle sessies op
+    }
+
+    sorted.forEach(blok=>{
+      let b={...blok};
+
+      if(b.type==='sessie' && prevSessie && prevSessie.schoolId !== b.schoolId){
+        const rijMin = getRT(prevSessie.schoolId, b.schoolId);
+        const customKey = rtKey(prevSessie.schoolId, b.schoolId);
+        const totaalMin = reistijdenCustom[customKey] !== undefined
+          ? reistijdenCustom[customKey]
+          : (rijMin > 0 ? rijMin + reisOverhead : 0);
+        const rt = totaalMin > 0 ? Math.ceil(totaalMin / SLOT_MIN) : 0;
+        const hasCustomZero = totaalMin === 0 && reistijdenCustom[customKey] !== undefined;
+        if(rt > 0){
+          const prevDuur = llDuur(leerlingen.find(l=>l.id===prevSessie.llId));
+          const travelStart = prevSessie.startSlot + prevDuur;
+          nieuw.push({type:'reistijd', vanSchool:prevSessie.schoolId, naarSchool:b.schoolId,
+            startSlot:travelStart, totSlots:rt, rijMin, totaalMin});
+          cursor = travelStart + rt;
+          if(b.startSlot < cursor) b.startSlot = cursor;
+        } else if(hasCustomZero) {
+          // Ghost block: visible but takes no space (1 slot display, 0 cursor advance)
+          const prevDuur = llDuur(leerlingen.find(l=>l.id===prevSessie.llId));
+          const travelStart = prevSessie.startSlot + prevDuur;
+          nieuw.push({type:'reistijd', vanSchool:prevSessie.schoolId, naarSchool:b.schoolId,
+            startSlot:travelStart, totSlots:1, rijMin, totaalMin:0, isGhost:true});
+          // Don't advance cursor — ghost takes no scheduling space
+        }
+      }
+
+      // Cursor tracking: prevent overlap between ANY consecutive blocks
+      b.startSlot = Math.max(b.startSlot, cursor);
+      nieuw.push(b);
+
+      // Advance cursor past this block
+      const dur = b.type==='sessie'
+        ? llDuur(leerlingen.find(l=>l.id===b.llId))
+        : (b.totSlots || b.duurSlots || 1);
+      cursor = b.startSlot + dur;
+      if(b.type==='sessie') prevSessie = b;
+    });
+    // Laatste school → Thuis blok
+    const lastSessie=[...nieuw].reverse().find(b=>b.type==='sessie');
+    if(lastSessie && thuisMinuten[lastSessie.schoolId]){
+      const tm=Math.ceil(thuisMinuten[lastSessie.schoolId]/SLOT_MIN);
+      const lastDuur=llDuur(leerlingen.find(l=>l.id===lastSessie.llId));
+      nieuw.push({type:'reistijd',vanSchool:lastSessie.schoolId,naarSchool:'__THUIS__',
+        startSlot:lastSessie.startSlot+lastDuur,totSlots:tm,
+        rijMin:thuisMinuten[lastSessie.schoolId],totaalMin:thuisMinuten[lastSessie.schoolId],isThuis:true});
+    }
+
+    result[di]=nieuw;
+  });
+  return result;
+}
+
+function getDomSchool(basis,di){
+  const bl=(basis[di]||[]).filter(b=>b.type==='sessie');if(!bl.length)return null;
+  const t={};bl.forEach(b=>{t[b.schoolId]=(t[b.schoolId]||0)+1;});
+  return Object.entries(t).sort((a,b)=>b[1]-a[1])[0]?.[0]||null;
+}
+
+// ═══ RENDER AGENDA ═══
+function renderAgenda(data) {
+  const basis=data||ingepland;
+  const metRT=voegReistijdToe(basis);
+  const gridH=GRID_SLOTS*SH;
+
+  // Day headers
+  const hdrRow=document.getElementById('day-header-row');
+  hdrRow.innerHTML='<div class="time-spacer"></div>';
+  DAGEN.forEach((naam,di)=>{
+    const dag=dagInst[di];
+    const dom=getDomSchool(basis,di);
+    const p=dom?pal(dom):null;
+    const div=document.createElement('div');
+    div.className='day-hdr'+(dag.vrij?' vrij':'');
+    if(p)div.style.background=p.dag;
+    // Bereken km voor deze dag (voor print-header)
+    let dagHdrKm = '';
+    if (!dag.vrij) {
+      const sessies=(basis[di]||[]).filter(b=>b.type==='sessie');
+      const sids=[];for(const b of sessies){if(b.schoolId&&!sids.includes(b.schoolId))sids.push(b.schoolId);}
+      let km=0,heeftKm=false;
+      if(thuisAdres&&sids.length){const tk=thuisKm[sids[0]];if(tk!=null){km+=tk;heeftKm=true;}}
+      for(let k=0;k<sids.length-1;k++){const v=afstanden[rtKey(sids[k],sids[k+1])];if(v!=null){km+=v;heeftKm=true;}}
+      if(thuisAdres&&sids.length){const tk=thuisKm[sids[sids.length-1]];if(tk!=null){km+=tk;}}
+      if(heeftKm)dagHdrKm=`🚗 ${km.toFixed(1)} km`;
+    }
+    div.innerHTML=`${p?`<div class="day-hdr-accent" style="background:${p.border}"></div>`:''}
+      <div class="day-hdr-name">${naam.substring(0,2)}<span style="font-weight:500">${naam.substring(2)}</span></div>
+      <div class="day-hdr-time">${dag.vrij?'Vrije dag':dag.start+'–'+dag.eind}</div>
+      ${dagHdrKm?`<div class="day-hdr-km">${dagHdrKm}</div>`:''}
+      ${!dag.vrij?`<button onclick="addPauzeOpDag(${di})" title="Pauze toevoegen op ${naam}" style="margin-top:4px;background:none;border:1px dashed var(--border-strong);border-radius:5px;padding:2px 6px;font-size:10px;color:var(--text-3);cursor:pointer;line-height:1.4" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background='none'">☕ pauze</button>`:''}`;
+    hdrRow.appendChild(div);
+  });
+
+  // Grid
+  const grid=document.getElementById('agenda-grid');
+  grid.innerHTML=''; grid.style.minHeight=gridH+'px';
+
+  // Time gutter
+  const gutter=document.createElement('div');
+  gutter.className='time-gutter'; gutter.style.height=gridH+'px';
+  for(let s=0;s<=GRID_SLOTS;s++){
+    const mins=GRID_START+s*SLOT_MIN;
+    if(mins%30===0){
+      const lbl=document.createElement('div');
+      lbl.className='time-lbl'; lbl.style.top=(s*SH)+'px';
+      lbl.textContent=`${String(Math.floor(mins/60)).padStart(2,'0')}:${String(mins%60).padStart(2,'0')}`;
+      gutter.appendChild(lbl);
+    }
+  }
+  grid.appendChild(gutter);
+
+  const anyData=Object.values(basis).some(arr=>arr.length>0);
+
+  DAGEN.forEach((_,di)=>{
+    const dag=dagInst[di];
+    const col=document.createElement('div');
+    col.className='dag-col'+(dag.vrij?' vrij':'');
+    col.id=`dcol-${di}`; col.style.height=gridH+'px';
+
+    // Grid lines
+    for(let s=0;s<=GRID_SLOTS;s++){
+      const mins=GRID_START+s*SLOT_MIN;
+      const ln=document.createElement('div');
+      ln.className='slot-line'+(mins%60===0?' hour':mins%30===0?' half':'');
+      ln.style.top=(s*SH)+'px'; col.appendChild(ln);
+    }
+
+    if(dag.vrij){grid.appendChild(col);return;}
+
+    // Working hours highlight
+    const ws=(toMin(dag.start)-GRID_START)/SLOT_MIN;
+    const we=(toMin(dag.eind) -GRID_START)/SLOT_MIN;
+    const wh=document.createElement('div');
+    wh.className='work-bg'; wh.style.top=(ws*SH)+'px'; wh.style.height=((we-ws)*SH)+'px';
+    col.appendChild(wh);
+
+    // School unavailability shading (for schools that have sessions on this day)
+    const sc=scholen.find(s=>s.id===getDomSchool(basis,di));
+    if(sc?.beschikbaarheid?.[di]?.start){
+      const b=sc.beschikbaarheid[di];
+      const bs=(toMin(b.start)-GRID_START)/SLOT_MIN;
+      const be=(toMin(b.eind) -GRID_START)/SLOT_MIN;
+      // Shade before available window
+      if(bs>ws){const sh=document.createElement('div');sh.className='unavail-shade';sh.style.top=(ws*SH)+'px';sh.style.height=((bs-ws)*SH)+'px';sh.title=`${sc.naam} niet bereikbaar voor ${b.start}`;col.appendChild(sh);}
+      // Shade after available window
+      if(be<we){const sh=document.createElement('div');sh.className='unavail-shade';sh.style.top=(be*SH)+'px';sh.style.height=((we-be)*SH)+'px';sh.title=`${sc.naam} niet bereikbaar na ${b.eind}`;col.appendChild(sh);}
+    }
+
+    const blokken=metRT[di]||[];
+    const origBlokken=basis[di]||[];
+
+    // Blokkade-blokken — permanent zichtbaar, uit leerlingen-data direct getekend
+    // (onafhankelijk van het overlay-systeem zodat ze altijd kloppen na renderAgenda)
+    const alleSessiesOpDag = (basis[di]||[]).filter(b=>b.type==='sessie');
+    const geplandeIds = [...new Set(alleSessiesOpDag.map(b=>b.llId))];
+    // Toon ook blokkades van niet-ingeplande leerlingen als de dag overeenkomt
+    leerlingen.forEach(ll_b => {
+      (ll_b.blokkades||[]).forEach(bl => {
+        if(parseInt(bl.dagIdx) !== di) return;
+        const bDiv = document.createElement('div');
+        bDiv.className = 'blokkade-blok';
+        const bTop = slotToGridY(dag.start, parseInt(bl.startSlot));
+        bDiv.style.top  = bTop + 'px';
+        bDiv.style.height = (parseInt(bl.duurSlots) * SH) + 'px';
+        bDiv.innerHTML = `<span class="blokkade-label">${ll_b.naam}${bl.reden?' – '+bl.reden:''}</span>`;
+        col.appendChild(bDiv);
+      });
+    });
+
+    // School streep
+    const sg={};
+    blokken.filter(b=>b.type==='sessie').forEach(b=>{if(!sg[b.schoolId])sg[b.schoolId]=[];sg[b.schoolId].push(b.startSlot);});
+    Object.entries(sg).forEach(([sid,sls])=>{
+      const sorted=[...sls].sort((a,b)=>a-b);
+      const p=pal(sid);
+      const yTop=slotToGridY(dag.start,sorted[0]);
+      const ll=leerlingen.find(l=>blokken.find(b=>b.schoolId===sid&&b.startSlot===sorted[sorted.length-1])?.llId===l.id);
+      const lastDuur=llDuur(ll);
+      const yBot=slotToGridY(dag.start,sorted[sorted.length-1])+lastDuur*SH;
+      const streep=document.createElement('div');
+      streep.className='school-streep';
+      streep.style.cssText=`top:${yTop}px;height:${yBot-yTop}px;background:${p.streep}`;
+      col.appendChild(streep);
+    });
+
+    // Blocks
+    blokken.forEach(blok=>{
+      const origIdx=origBlokken.findIndex((ob,oi)=>ob.llId===blok.llId&&ob.type===blok.type&&!origBlokken.slice(0,oi).some(x=>x.llId===blok.llId&&x.type===blok.type));
+      const isPined=blok.type==='sessie'&&gepind[`${di}_${origIdx}`];
+      const ll=blok.type==='sessie'?leerlingen.find(l=>l.id===blok.llId):null;
+      const duur=blok.type==='sessie'?llDuur(ll):blok.duurSlots||2;
+      const rtDuur=blok.type==='reistijd'?(blok.totSlots||1):0;
+      const effectiveDuur=blok.type==='reistijd'?rtDuur:duur;
+      const y=slotToGridY(dag.start,blok.startSlot);
+
+      const el=document.createElement('div');
+      el.className='blok'+(blok.type==='pauze'?' pauze':'')+(blok.type==='reistijd'?' reistijd':'')+(isPined?' gepind':'');
+      el.style.top=(y+1)+'px';
+      el.style.height=(effectiveDuur*SH-2)+'px';
+      el.draggable = false;
+
+      if(blok.type==='sessie'){
+        const sc=scholen.find(x=>x.id===blok.schoolId);
+        const bp=pal(blok.schoolId);
+        el.style.background=bp.bg; el.style.borderColor=bp.border; el.style.color=bp.text;
+        if(isPined)el.style.borderStyle='dashed';
+        const tijdLabel=slotToTijd(blok.startSlot,dag.start);
+        const freqBadge=ll&&ll.freq===2?`<span class="freq-badge" style="right:${isPined?'22':'4'}px">2×</span>`:'';
+        const overRTKey=`${di}_${origIdx}`;
+        // Compute travel conflict from original slot position (persistent after reload)
+        let rtShiftMsg = '';
+        if(origIdx >= 0) {
+          const origSlot = (origBlokken[origIdx]||{}).startSlot;
+          for(const tb of (metRT[di]||[]).filter(b=>b.type==='reistijd'&&!b.isGhost)) {
+            if(origSlot!==undefined && origSlot>=tb.startSlot && origSlot<tb.startSlot+(tb.totSlots||1)){
+              const vN = scholen.find(s=>s.id===tb.vanSchool)?.naam||'?';
+              const nN = scholen.find(s=>s.id===tb.naarSchool)?.naam||'?';
+              const vandaan = slotToTijd(origSlot, dag.start);
+              const naar    = slotToTijd(tb.startSlot+(tb.totSlots||1), dag.start);
+              rtShiftMsg = `Automatisch verschoven van ${vandaan} naar ${naar} (reistijd ${vN.split(' ')[0]}→${nN.split(' ')[0]})`;
+              break;
+            }
+          }
+        }
+        // Info badge: subtle blue arrow — not an error, just an auto-adjustment note
+        const overBadge = rtShiftMsg
+          ? `<span title="${rtShiftMsg}" style="position:absolute;top:2px;left:3px;font-size:9px;font-weight:700;cursor:help;z-index:30;color:var(--accent);opacity:.85;line-height:1">→</span>`
+          : '';
+        // Pin button: full opacity + red when pinned, subtle when not
+        const pinBtn = isPined
+          ? `<button class="pin-btn" title="Ontpinnen" onclick="togglePin(${di},${origIdx},event)" style="color:#E11D48;opacity:1;font-size:13px">📌</button>`
+          : `<button class="pin-btn" title="Pinnen" onclick="togglePin(${di},${origIdx},event)" style="color:${bp.text};opacity:.35;font-size:11px">📍</button>`;
+        el.innerHTML=`${pinBtn}
+          <span class="blok-name">${ll?ll.naam:'?'}</span>
+          ${duur>=2?`<span class="blok-school">${sc?sc.naam:''}</span>`:''}
+          ${duur>=3?`<span class="blok-tijd">${tijdLabel}</span>`:''}
+          ${freqBadge}${overBadge}`;
+        if(!isPined){el.addEventListener('pointerdown',e=>{
+          if(e.pointerType==='mouse'&&e.button!==0)return;
+          e.preventDefault();e.stopPropagation();
+          dragState={bron:'rooster',llId:blok.llId,schoolId:blok.schoolId,type:'sessie',dagIdx:di,blokIdx:origIdx};
+          startPointerDrag(e,dragState);
+          toonBeschikbaarheidsOverlay(blok.llId);
+        });}
+        // Right-click context menu: remove from day or all days
+        el.addEventListener('contextmenu', e=>{
+          e.preventDefault(); e.stopPropagation();
+          toonContextMenu(e, di, origIdx, blok.llId);
+        });
+      } else if(blok.type==='reistijd'){
+        const isThuis = blok.isThuis || blok.vanSchool==='__THUIS__' || blok.naarSchool==='__THUIS__';
+        const rijmin = blok.rijMin !== undefined ? blok.rijMin : (isThuis ? 0 : getRT(blok.vanSchool,blok.naarSchool));
+        const standaardMin = isThuis ? rijmin : (rijmin > 0 ? rijmin + reisOverhead : reisOverhead);
+        const cKey = rtKey(blok.vanSchool,blok.naarSchool);
+        const isCustom = !isThuis && reistijdenCustom[cKey] !== undefined;
+        const aangepastMin = isCustom ? reistijdenCustom[cKey] : standaardMin;
+        const totMin = isCustom ? aangepastMin : standaardMin;
+        const isGhost = blok.isGhost || totMin === 0;
+        const totSlots = blok.totSlots || Math.ceil(totMin/SLOT_MIN) || 1;
+        const vNaam = blok.vanSchool==='__THUIS__' ? '🏠 Thuis' : (scholen.find(s=>s.id===blok.vanSchool)?.naam||'?');
+        const nNaam = blok.naarSchool==='__THUIS__' ? '🏠 Thuis' : (scholen.find(s=>s.id===blok.naarSchool)?.naam||'?');
+        el.style.height = (totSlots*SH-2)+'px';
+        if(isThuis){
+          const kort=blok.vanSchool==='__THUIS__'?`🏠 → ${nNaam.split(' ')[0]}`:`${vNaam.split(' ')[0]} → 🏠`;
+          el.innerHTML=`<span style="font-size:10px;font-weight:600">${kort}</span>
+            <span style="font-size:9px;opacity:.7">${rijmin} min reistijd</span>`;
+        } else if(isGhost) {
+          el.style.borderStyle='dashed'; el.style.opacity='0.6';
+          el.innerHTML=`<span style="font-size:10px">🚗 ${vNaam.split(' ')[0]} → ${nNaam.split(' ')[0]}</span>
+            <span style="font-size:9px;opacity:.7">Standaard: ${standaardMin} min</span>
+            <span style="font-size:9px;color:#E11D48;font-weight:500">Aangepast: 0 min (geen blok) ✎</span>`;
+        } else {
+          const customRegel = isCustom && aangepastMin !== standaardMin
+            ? `<span style="font-size:9px;color:#E11D48;font-weight:500">Aangepast: ${aangepastMin} min ✎</span>`
+            : '';
+          el.innerHTML=`<span style="font-size:10px;font-weight:600">🚗 ${vNaam.split(' ')[0]} → ${nNaam.split(' ')[0]}</span>
+            <span style="font-size:9px;opacity:.7">Standaard: ${rijmin>0?rijmin+' rijd + '+reisOverhead+' overhead = ':reisOverhead+' overhead = '}${standaardMin} min</span>
+            ${customRegel}`;
+        }
+        if(isThuis){
+          el.title=`${vNaam} → ${nNaam}\n${rijmin} min reistijd`;
+          el.style.cursor='default';
+          el.style.background='rgba(100,100,200,0.06)';
+          el.style.borderColor='rgba(100,100,200,0.3)';
+        } else {
+          el.title=`${vNaam} → ${nNaam}\nKlik om reistijd aan te passen`;
+          el.style.cursor='pointer';
+          el.addEventListener('click',()=>editReistijdBlok(blok.vanSchool,blok.naarSchool));
+        }
+      } else {
+        // Pauze — draggable + ✏ duration picker + × delete
+        const isKort = (blok.duurSlots||2) === 1; // 15-min block = 28px height
+        const duurMin=(blok.duurSlots||2)*SLOT_MIN;
+        el.style.display='flex'; el.style.alignItems='center'; el.style.gap='3px';
+        el.style.flexDirection='row'; // override .blok default column
+        if(isKort){
+          el.style.padding='0 4px'; el.style.fontSize='9px';
+          el.innerHTML=`
+            <span style="flex:1;white-space:nowrap;overflow:hidden;pointer-events:none">☕ 15'</span>
+            <button draggable="false" onpointerdown="event.stopPropagation()"
+              onclick="event.stopPropagation();editPauzeDuur(${di},${origIdx},event)"
+              title="Duur" style="background:none;border:none;cursor:pointer;font-size:9px;color:var(--text-2);padding:0;line-height:1;flex-shrink:0">d</button>
+            <button draggable="false" onpointerdown="event.stopPropagation()"
+              onclick="event.stopPropagation();verwijderBlok(${di},${origIdx})"
+              title="Verwijder" style="background:none;border:none;cursor:pointer;font-size:13px;color:var(--text-3);padding:0;line-height:1;flex-shrink:0">×</button>`;
+        } else {
+          el.style.padding='3px 6px';
+          el.innerHTML=`
+            <span style="flex:1;pointer-events:none;font-size:11px;white-space:nowrap">☕ ${duurMin} min</span>
+            <button draggable="false" onpointerdown="event.stopPropagation()"
+              onclick="event.stopPropagation();editPauzeDuur(${di},${origIdx},event)"
+              title="Duur aanpassen"
+              style="background:none;border:none;cursor:pointer;font-size:12px;color:var(--text-3);padding:0 2px;line-height:1;flex-shrink:0;opacity:.55">✎</button>
+            <button draggable="false" onpointerdown="event.stopPropagation()"
+              onclick="event.stopPropagation();verwijderBlok(${di},${origIdx})"
+              title="Pauze verwijderen"
+              style="background:none;border:none;cursor:pointer;font-size:16px;color:var(--text-3);padding:0 2px;line-height:1;flex-shrink:0">×</button>`;
+        }
+        el.addEventListener('pointerdown',e=>{
+          if(e.pointerType==='mouse'&&e.button!==0)return;
+          e.preventDefault();e.stopPropagation();
+          dragState={bron:'rooster',llId:null,schoolId:null,type:'pauze',dagIdx:di,blokIdx:origIdx,duurSlots:blok.duurSlots||2};
+          startPointerDrag(e,dragState);
+        });
+        // Right-click menu for pause
+        el.addEventListener('contextmenu', e=>{
+          e.preventDefault(); e.stopPropagation();
+          const existing=document.getElementById('ctx-menu'); if(existing)existing.remove();
+          const menu=document.createElement('div');
+          menu.id='ctx-menu';
+          menu.style.cssText=`position:fixed;top:${e.clientY}px;left:${e.clientX}px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.16);z-index:600;overflow:hidden;font-family:var(--f-body);min-width:180px`;
+          const duurMin=(blok.duurSlots||2)*15;
+          menu.innerHTML=`
+            <div style="padding:8px 14px;font-size:11px;font-weight:600;color:var(--text-3);border-bottom:1px solid var(--border)">☕ Pauze (${duurMin} min)</div>
+            <div class="ctx-item" onclick="editPauzeDuur(${di},${origIdx},event);sluitContextMenu()">✏ Duur aanpassen</div>
+            <div class="ctx-item" style="color:var(--danger)" onclick="verwijderBlok(${di},${origIdx});sluitContextMenu()">🗑 Pauze verwijderen</div>`;
+          document.body.appendChild(menu);
+          setTimeout(()=>document.addEventListener('click',sluitContextMenu,{once:true}),10);
+        });
+      }
+      col.appendChild(el);
+    });
+
+    // Student blokkades overlay — only shown when the student IS planned on this day
+    // This makes the striped area meaningful: "this student has a conflict here"
+    leerlingen.forEach(ll=>{
+      const geplandDezedag = (basis[di]||[]).some(b=>b.llId===ll.id&&b.type==='sessie');
+      if(!geplandDezedag) return; // don't show blokkade overlay if student not on this day
+      (ll.blokkades||[]).forEach(bl=>{
+        if(parseInt(bl.dagIdx)!==di) return;
+        const by = slotToGridY(dag.start, bl.startSlot);
+        const bel = document.createElement('div');
+        bel.style.cssText=`position:absolute;top:${by}px;height:${bl.duurSlots*SH}px;left:2px;right:2px;background:repeating-linear-gradient(45deg,rgba(231,76,60,.08),rgba(231,76,60,.08) 3px,transparent 3px,transparent 7px);border:1px dashed rgba(231,76,60,.4);border-radius:4px;z-index:4;pointer-events:none;`;
+        bel.title=`Blokkade ${ll.naam}: ${bl.reden||'niet beschikbaar'}`;
+        col.appendChild(bel);
+        // Label
+        const lbl = document.createElement('div');
+        lbl.style.cssText=`position:absolute;top:${by+2}px;left:6px;font-size:9px;color:rgba(225,29,72,.8);font-weight:600;z-index:5;pointer-events:none;`;
+        lbl.textContent=`${ll.naam}${bl.reden?' – '+bl.reden:''}`;
+        col.appendChild(lbl);
+      });
+    });
+
+    // Availability overlay (shown during drag)
+    const availOverlay = document.createElement('div');
+    availOverlay.className = 'avail-overlay';
+    col.appendChild(availOverlay);
+
+    // Drop preview element (ghost block showing target slot)
+    const preview = document.createElement('div');
+    preview.className = 'drop-preview';
+    preview.innerHTML = `<div class="drop-preview-time"></div><div class="drop-preview-name"></div>`;
+    col.appendChild(preview);
+
+    // Drop events — with real-time slot preview + colored validity indicator
+    col.dataset.di = di; // needed for pointer-based drag-and-drop
+    grid.appendChild(col);
+  });
+
+  // Empty state
+  if(!anyData){
+    const emp=document.createElement('div');
+    emp.style.cssText='position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none;opacity:.4';
+    emp.innerHTML='<div style="font-size:36px">📅</div><div style="font-size:13px;color:var(--text-2);text-align:center;line-height:1.6">Sleep leerlingen naar het rooster,<br>of gebruik <strong>Auto-plan</strong>.</div>';
+    grid.appendChild(emp);
+  }
+
+  renderWarnings(basis);
+  updatePrintHeader();
+  renderPrintKmFooter(basis);
+  renderUnplanned();
+  autoSave();
+}
+
+// Vertaal een visuele (raw grid) slot naar de bijbehorende ingepland-slot,
+// door de visuele verschuiving van voegReistijdToe terug te rekenen.
+// Voorbeeld: thuis-reistijd voegt 2 visuele slots toe → visueel slot 4 = ingepland slot 2.
+function visToPlanSlot(dagIdx, rawSlot) {
+  const visPlan = voegReistijdToe(ingepland)[dagIdx] || [];
+  let offset = 0;
+  for (const b of visPlan) {
+    if (b.type !== 'reistijd') continue;
+    const bEind = b.startSlot + (b.totSlots || 0);
+    if (bEind <= rawSlot) {
+      // Dit reistijdblok ligt volledig vóór het drop-punt
+      offset += b.totSlots || 0;
+    } else if (b.startSlot < rawSlot) {
+      // Drop valt ín een reistijdblok: snap naar het einde van dit blok
+      offset += rawSlot - b.startSlot;
+    }
+    // Blok ligt na het drop-punt: stop
+  }
+  return Math.max(0, rawSlot - offset);
+}
+
+// ═══ DRAG & DROP ═══
+function onDrop(e, dagIdx) {
+  e.preventDefault();
+  if(!dragState)return;
+  const dag=dagInst[dagIdx];
+  if(dag.vrij)return;
+  const col=document.getElementById(`dcol-${dagIdx}`);
+  const rect=col.getBoundingClientRect();
+  const absSlot=Math.floor((e.clientY-rect.top)/SH);
+  const dayOffsetSlot=(toMin(dag.start)-GRID_START)/SLOT_MIN;
+  const rawSlot=Math.max(0,Math.min(Math.round(absSlot-dayOffsetSlot),numSlots(dag)-1));
+  const startSlot=visToPlanSlot(dagIdx,rawSlot);
+  performDrop(dagIdx,startSlot);
+}
+function performDrop(dagIdx,startSlot) {
+  if(!dragState)return;
+  const dag=dagInst[dagIdx];
+  if(dag.vrij)return;
+
+  // Constraint check
+  if(dragState.llId){
+    const err=checkConstraints(dragState.llId,dagIdx,startSlot);
+    if(err){showToast(err);return;}
+    // Prevent same student twice on same day (but allow moving within same day)
+    const alreadyHere=(ingepland[dagIdx]||[]).some((b,i)=>
+      b.llId===dragState.llId&&b.type==='sessie'&&
+      !(dragState.bron==='rooster'&&dragState.dagIdx===dagIdx&&i===dragState.blokIdx)
+    );
+    if(alreadyHere){showToast(`${leerlingen.find(l=>l.id===dragState.llId)?.naam||'Leerling'} staat al ingepland op ${dag.naam}`);return;}
+    // Reistijd thuis → school: eerste sessie van de dag mag niet vóór aankomst
+    const isEerste=!(ingepland[dagIdx]||[]).some((b,i)=>
+      b.type==='sessie'&&!(dragState.bron==='rooster'&&dagIdx===dragState.dagIdx&&i===dragState.blokIdx)
+    );
+    if(isEerste && dragState.schoolId && thuisMinuten[dragState.schoolId]){
+      const minSlot=Math.ceil(thuisMinuten[dragState.schoolId]/SLOT_MIN);
+      if(startSlot<minSlot){
+        showToast(`🏠 Reistijd naar ${scholen.find(s=>s.id===dragState.schoolId)?.naam||'school'}: ${thuisMinuten[dragState.schoolId]} min — eerste sessie kan niet vóór ${slotToTijd(minSlot,dag.start)}`);
+        dragState=null;return;
+      }
+    }
+  }
+
+  if(dragState.bron==='rooster'&&dragState.dagIdx!=null){
+    delete gepind[`${dragState.dagIdx}_${dragState.blokIdx}`];
+    overReistijd.delete(`${dragState.dagIdx}_${dragState.blokIdx}`);
+    ingepland[dragState.dagIdx]=(ingepland[dragState.dagIdx]||[]).filter((_,i)=>i!==dragState.blokIdx);
+  }
+  pushUndo();
+  if(!ingepland[dagIdx])ingepland[dagIdx]=[];
+
+  if(dragState.type==='pauze'){
+    const pauseDuur = dragState.duurSlots || 2;
+    const maxEnd = (ingepland[dagIdx]||[]).filter(b=>b.startSlot>=startSlot).reduce((mx,b)=>{
+      const dur=b.type==='sessie'?llDuur(leerlingen.find(l=>l.id===b.llId)):(b.duurSlots||2);
+      return Math.max(mx, b.startSlot+pauseDuur+dur);
+    }, startSlot+pauseDuur);
+    if(maxEnd > numSlots(dag)) {
+      showToast(`Geen ruimte op ${dag.naam} — verplaats of verwijder eerst sessies`);
+      dragState=null; renderAgenda(); return;
+    }
+    (ingepland[dagIdx]||[]).forEach(b=>{if(b.startSlot>=startSlot) b.startSlot+=pauseDuur;});
+    ingepland[dagIdx].push({type:'pauze',llId:null,schoolId:null,startSlot,duurSlots:pauseDuur});
+    ingepland[dagIdx].sort((a,b)=>a.startSlot-b.startSlot);
+    dragState=null; renderAgenda(); return;
+  }
+
+  // Session: check if slot is occupied → shift subsequent non-pinned blocks forward
+  const ll2 = leerlingen.find(l=>l.id===dragState.llId);
+  const sessieDuur = llDuur(ll2);
+  const heeftConflict = (ingepland[dagIdx]||[]).some(b=>{
+    const bd = b.type==='sessie' ? llDuur(leerlingen.find(l=>l.id===b.llId)) : (b.duurSlots||2);
+    return startSlot < b.startSlot+bd && startSlot+sessieDuur > b.startSlot;
+  });
+  if(heeftConflict){
+    // Check if shift fits within working hours
+    const maxEnd2 = (ingepland[dagIdx]||[]).filter(b=>b.startSlot>=startSlot).reduce((mx,b)=>{
+      const dur=b.type==='sessie'?llDuur(leerlingen.find(l=>l.id===b.llId)):(b.duurSlots||2);
+      return Math.max(mx, b.startSlot+sessieDuur+dur);
+    }, startSlot+sessieDuur);
+    if(maxEnd2 > numSlots(dag)){
+      showToast(`Geen ruimte op ${dag.naam} om op te schuiven`);
+      dragState=null; renderAgenda(); return;
+    }
+    // Shift all overlapping blocks forward
+    (ingepland[dagIdx]||[]).forEach(b=>{
+      const bd=b.type==='sessie'?llDuur(leerlingen.find(l=>l.id===b.llId)):(b.duurSlots||2);
+      if(b.startSlot>=startSlot) b.startSlot+=sessieDuur;
+    });
+  }
+
+  ingepland[dagIdx].push({type:'sessie',llId:dragState.llId,schoolId:dragState.schoolId,startSlot});
+  ingepland[dagIdx].sort((a,b)=>a.startSlot-b.startSlot);
+
+  // Check if this slot overlaps with a travel block → mark with warning
+  const metRTCheck = voegReistijdToe(ingepland);
+  const ll = leerlingen.find(l=>l.id===dragState.llId);
+  const newDuur = llDuur(ll);
+  const travelBlocks = (metRTCheck[dagIdx]||[]).filter(b=>b.type==='reistijd');
+  const nieuweIdx = ingepland[dagIdx].findIndex(b=>b.llId===dragState.llId&&b.startSlot===startSlot);
+  let opTravelTijd = false;
+  for(const tb of travelBlocks){
+    const tbEind = tb.startSlot + (tb.totSlots||1);
+    if(startSlot < tbEind && startSlot + newDuur > tb.startSlot){ opTravelTijd=true; break; }
+  }
+  if(opTravelTijd && nieuweIdx>=0){
+    overReistijd.add(`${dagIdx}_${nieuweIdx}`);
+    showToast(`⚠ ${ll?.naam||'Leerling'} is ingepland in een reistijdblok — controleer of dit past.`);
+  }
+
+  dragState=null; verbergBeschikbaarheidsOverlay(); renderAgenda();
+}
+
+function editReistijdBlok(vanSchool, naarSchool) {
+  const key = rtKey(vanSchool, naarSchool);
+  const rijmin = getRT(vanSchool, naarSchool);
+  const huidig = reistijdenCustom[key] !== undefined ? reistijdenCustom[key] : (rijmin + reisOverhead);
+  const vNaam = scholen.find(s=>s.id===vanSchool)?.naam||'?';
+  const nNaam = scholen.find(s=>s.id===naarSchool)?.naam||'?';
+  const nieuw = prompt(
+    `Reistijd ${vNaam} ↔ ${nNaam}\n\nRijtijd: ${rijmin} min\nOverhead standaard: ${reisOverhead} min\nHuidige totaal: ${huidig} min\n\nVoer nieuwe totaaltijd in (minuten, 0 = geen blok):`,
+    huidig
+  );
+  if(nieuw === null) return; // cancelled
+  pushUndo();
+  const val = parseInt(nieuw);
+  if(isNaN(val) || val < 0) return;
+  if(val === rijmin + reisOverhead) {
+    delete reistijdenCustom[key]; // reset to default
+  } else {
+    reistijdenCustom[key] = val;
+  }
+  renderAgenda();
+}
+
+function editPauzeDuur(di, bi, e) {
+  if(e) e.stopPropagation();
+  const existing = document.getElementById('pauze-picker');
+  if(existing) { existing.remove(); return; }
+  const blok = (ingepland[di]||[])[bi];
+  if(!blok || blok.type!=='pauze') return;
+
+  const picker = document.createElement('div');
+  picker.id = 'pauze-picker';
+  picker.className = 'pauze-picker';
+
+  // Position near click point, keep within viewport
+  const cx = e ? e.clientX : 200;
+  const cy = e ? e.clientY : 200;
+  picker.style.top  = Math.min(cy + 8, window.innerHeight - 130) + 'px';
+  picker.style.left = Math.max(cx - 60, 10) + 'px';
+
+  picker.innerHTML = `<div class="pauze-picker-label">Pauzeduur</div><div class="pauze-picker-btns"></div>`;
+  const btnsEl = picker.querySelector('.pauze-picker-btns');
+  [1,2,3,4,6,8].forEach(slots => {
+    const min = slots * 15;
+    const btn = document.createElement('button');
+    btn.className = 'pauze-pill' + ((blok.duurSlots||2)===slots?' active':'');
+    btn.textContent = min >= 60 ? (min/60)+'u' : min+' min';
+    btn.onpointerdown = ev => ev.stopPropagation();
+    btn.onclick = ev => {
+      ev.stopPropagation();
+      if(ingepland[di] && ingepland[di][bi]) {
+        pushUndo(); ingepland[di][bi].duurSlots = slots;
+        picker.remove();
+        renderAgenda();
+      }
+    };
+    btnsEl.appendChild(btn);
+  });
+  document.body.appendChild(picker);
+  setTimeout(()=>document.addEventListener('click', ()=>{
+    const p=document.getElementById('pauze-picker'); if(p)p.remove();
+  }, {once:true}), 10);
+}
+
+function toonContextMenu(e, di, bi, llId) {
+  const existing = document.getElementById('ctx-menu');
+  if(existing) existing.remove();
+  const ll = leerlingen.find(l=>l.id===llId);
+  const dag = dagInst[di];
+  const menu = document.createElement('div');
+  menu.id = 'ctx-menu';
+  menu.style.cssText = `position:fixed;top:${e.clientY}px;left:${e.clientX}px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.16);z-index:600;overflow:hidden;font-family:var(--f-body);min-width:200px`;
+  const dagNaam = dag.naam;
+  menu.innerHTML = `
+    <div style="padding:8px 14px;font-size:11px;font-weight:600;color:var(--text-3);border-bottom:1px solid var(--border)">${ll?ll.naam:'Leerling'}</div>
+    <div class="ctx-item" onclick="openEditModal('${llId}');sluitContextMenu()">✎ Leerling bewerken</div>
+    <div class="ctx-item" onclick="verwijderBlok(${di},${bi});sluitContextMenu()">🗓 Verwijder van <strong>${dagNaam}</strong></div>
+    <div class="ctx-item" style="color:var(--danger)" onclick="verwijderUitPlanning('${llId}');sluitContextMenu()">🗑 Verwijder uit <strong>hele planning</strong></div>
+  `;
+  document.body.appendChild(menu);
+  // Close on any outside click
+  setTimeout(()=>document.addEventListener('click', sluitContextMenu, {once:true}), 10);
+}
+function sluitContextMenu() { const m=document.getElementById('ctx-menu'); if(m)m.remove(); }
+function verwijderUitPlanning(llId) {
+  pushUndo();
+  DAGEN.forEach((_,di)=>{ ingepland[di]=(ingepland[di]||[]).filter(b=>!(b.type==='sessie'&&b.llId===llId)); });
+  // Clean up gepind/overReistijd keys for this student
+  Object.keys(gepind).forEach(k=>{ const[d,i]=k.split('_').map(Number); const b=(ingepland[d]||[])[i]; if(!b||b.llId===llId) delete gepind[k]; });
+  renderAgenda();
+}
+
+function togglePin(di,bi,e){e.stopPropagation();const key=`${di}_${bi}`;if(gepind[key])delete gepind[key];else gepind[key]=true;renderAgenda();}
+function verwijderBlok(di,bi){pushUndo();ingepland[di]=(ingepland[di]||[]).filter((_,i)=>i!==bi);delete gepind[`${di}_${bi}`];renderAgenda();}
+function clearAll(){if(!confirm("Weet je zeker dat je het hele rooster wilt wissen?"))return;pushUndo();ingepland={};gepind={};voorstellen=[];huidigV=-1;document.getElementById("optimizer-bar").classList.remove("visible");renderAgenda();}
+
+// ═══ SAVE / LOAD ═══
+async function slaOp(){
+  const data = JSON.stringify({scholen,leerlingen,dagInst,ingepland,gepind,reistijden,reistijdenCustom,reisOverhead,afstanden,thuisAdres,thuisKm,thuisMinuten,gebruikersnaam,_v:2},null,2);
+  const blob = new Blob([data],{type:'application/json'});
+  const naam = (document.getElementById("export-naam")?.value.trim()||gebruikersnaam||"weekplanner")
+    .replace(/[^a-zA-Z0-9._-]/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"");
+  const bestandsnaam = (naam||"weekplanner")+(naam.endsWith(".json")?"":".json");
+
+  // iOS/iPadOS: gebruik Web Share API (toont share sheet met "Bewaar in Bestanden")
+  // macOS + andere desktop: gewone download naar Downloadsmap
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const file = new File([blob], bestandsnaam, {type:'application/json'});
+  if(isIOS && navigator.canShare && navigator.canShare({files:[file]})) {
+    try {
+      await navigator.share({files:[file], title:bestandsnaam});
+      toonMsg('Gedeeld ✓');
+      return;
+    } catch(err) {
+      if(err.name !== 'AbortError') console.warn('Share mislukt:', err);
+      // Gebruiker annuleerde share sheet — geen foutmelding tonen
+      return;
+    }
+  }
+  // Fallback: desktop download
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = bestandsnaam;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 10000);
+  toonMsg('Opgeslagen ✓');
+}
+function laadOp() {
+  const inp = document.getElementById('file-input');
+  inp.value = ''; // reset zodat hetzelfde bestand opnieuw geselecteerd kan worden
+  inp.click();
+}
+function laadBestand(ev){
+  const file=ev.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const d=JSON.parse(e.target.result);
+      scholen=d.scholen||[];leerlingen=d.leerlingen||[];
+      dagInst=d.dagInst||dagInst;ingepland=d.ingepland||{};gepind=d.gepind||{};reistijden=d.reistijden||{};
+      if(d.reisOverhead!==undefined)reisOverhead=d.reisOverhead;
+      if(d.reistijdenCustom)reistijdenCustom=d.reistijdenCustom;
+      if(d.afstanden)afstanden=d.afstanden;
+      if(d.thuisAdres)thuisAdres=d.thuisAdres;
+      if(d.thuisKm)thuisKm=d.thuisKm;
+      if(d.thuisMinuten)thuisMinuten=d.thuisMinuten;
+      if(d.gebruikersnaam)gebruikersnaam=d.gebruikersnaam;
+      overReistijd=new Set();
+      document.getElementById('overhead-input').value=reisOverhead;
+      // Format migration: old format used 30-min slots (v1), new uses 15-min (v2)
+      if(!d._v || d._v < 2){
+        Object.keys(ingepland).forEach(di=>{(ingepland[di]||[]).forEach(b=>{b.startSlot=b.startSlot*2;if(b.duurSlots)b.duurSlots=b.duurSlots*2;});});
+        leerlingen.forEach(ll=>{if(!ll.duurSlots)ll.duurSlots=2;if(!ll.blokkades)ll.blokkades=[];(ll.blokkades||[]).forEach(bl=>{bl.startSlot=bl.startSlot*2;bl.duurSlots=bl.duurSlots*2;});});
+        scholen.forEach(sc=>{if(!sc.beschikbaarheid)sc.beschikbaarheid={};});
+      } else {
+        leerlingen.forEach(ll=>{if(!ll.duurSlots)ll.duurSlots=2;if(!ll.blokkades)ll.blokkades=[];});
+        scholen.forEach(sc=>{if(!sc.beschikbaarheid)sc.beschikbaarheid={};});
+      }
+      renderScholen();renderSelSchool();renderLeerlingen();renderDagInst();renderRTMatrix();renderAgenda();renderKmPanel();updatePrintHeader();
+      toonMsg('Geladen ✓');
+      // Bereken km automatisch op de achtergrond als reistijden wel maar afstanden niet gevuld zijn
+      if(Object.keys(reistijden).length>0&&Object.keys(afstanden).length===0){
+        setTimeout(()=>berekenAlleReistijden(),800);
+      }
+    }catch(err){alert('Bestand kon niet worden ingelezen: '+err.message);}
+  };
+  reader.readAsText(file);
+}
+function toonMsg(t){const m=document.getElementById('save-msg');m.textContent=t;setTimeout(()=>m.textContent='',3000);}
+
+// ═══ OPTIMIZER ═══
+function genereerVoorstellen(){
+  if(!leerlingen.length){alert('Voeg eerst leerlingen toe.');return;}
+  const werkdagen=dagInst.map((d,i)=>({...d,idx:i})).filter(d=>!d.vrij);
+  if(!werkdagen.length){alert('Geen werkdagen.');return;}
+  const gpB={};
+  Object.keys(gepind).forEach(key=>{const[di,bi]=key.split('_').map(Number);const blok=(ingepland[di]||[])[bi];if(blok){if(!gpB[di])gpB[di]=[];gpB[di].push({...blok});}});
+  voorstellen=[];
+  for(let v=0;v<3;v++){const p=genereerPlan(gpB,werkdagen,v);if(p)voorstellen.push(p);}
+  if(!voorstellen.length){alert('Geen geldig rooster gevonden.');return;}
+  huidigV=0;toonV(0);document.getElementById('optimizer-bar').classList.add('visible');
+}
+
+function buildBezet(plan, di) {
+  const bezet=new Set();
+  (plan[di]||[]).forEach(b=>{
+    const dur=b.type==='sessie'?llDuur(leerlingen.find(l=>l.id===b.llId)):b.duurSlots||2;
+    for(let k=0;k<dur;k++)bezet.add(b.startSlot+k);
+  });
+  return bezet;
+}
+
+function vroegsteBlokkadeSlot(llId) {
+  // Geeft het vroegste startslot van alle blokkades van deze leerling terug.
+  // Geen blokkades → Infinity (zodat sorteer ze als eerste plaatst, voor blokkade-studenten).
+  const ll=leerlingen.find(l=>l.id===llId);
+  const blokken=ll?.blokkades||[];
+  if(!blokken.length)return Infinity;
+  return Math.min(...blokken.map(b=>b.startSlot));
+}
+
+function findFirstFreeSlot(bezet, slots, startFrom, duur, schoolId, dagIdx, llId) {
+  let ts=startFrom;
+  while(ts+duur<=slots){
+    let vrij=true;
+    for(let k=0;k<duur;k++){if(bezet.has(ts+k)){vrij=false;break;}}
+    if(vrij&&schoolBeschikbaar(schoolId,dagIdx,ts,duur)&&!leerlingBlokkade(llId,dagIdx,ts,duur))return ts;
+    ts++;
+  }
+  return -1; // not found
+}
+
+function genereerPlan(gpB,werkdagen,variant){
+  const plan={};DAGEN.forEach((_,di)=>{plan[di]=[];});
+  Object.entries(gpB).forEach(([di,bl])=>{plan[di]=[...bl];});
+  const llGC={};Object.values(gpB).flat().forEach(b=>{if(b.llId)llGC[b.llId]=(llGC[b.llId]||0)+1;});
+  const gpSD={};Object.entries(gpB).forEach(([di,bl])=>{bl.forEach(b=>{if(!gpSD[b.schoolId])gpSD[b.schoolId]=new Set();gpSD[b.schoolId].add(parseInt(di));});});
+  const teplannen=[];
+  leerlingen.forEach(ll=>{const g=llGC[ll.id]||0;for(let s=0;s<ll.freq-g;s++)teplannen.push({llId:ll.id,schoolId:ll.schoolId,type:'sessie',duur:llDuur(ll)});});
+  const perSchool={};teplannen.forEach(t=>{if(!perSchool[t.schoolId])perSchool[t.schoolId]=[];perSchool[t.schoolId].push(t);});
+  const sO=Object.keys(perSchool).sort((a,b)=>perSchool[b].length-perSchool[a].length);
+  if(variant===1)sO.reverse();
+  if(variant===2){for(let i=sO.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[sO[i],sO[j]]=[sO[j],sO[i]];}}
+  const llD={};DAGEN.forEach((_,di)=>{(plan[di]||[]).forEach(b=>{if(b.llId){if(!llD[b.llId])llD[b.llId]=new Set();llD[b.llId].add(di);}});});
+  const spd={};werkdagen.forEach(d=>{spd[d.idx]=(plan[d.idx]||[]).filter(b=>b.type==='sessie').length;});
+  const sdv={...gpSD};
+
+
+  // Sorteer studenten per school: zonder blokkades eerst, zodat hun vrije slots
+  // het "gat" opvullen dat blokkade-studenten veroorzaken. Studenten MET een vroege
+  // blokkade komen als laatste — andere scholieren plannen dan al in hun geblokkeerde
+  // tijd, waarna de geblokkeerde student aansluitend geplaatst wordt.
+  sO.forEach(sid=>{
+    perSchool[sid].sort((a,b)=>{
+      const aSlot=vroegsteBlokkadeSlot(a.llId);
+      const bSlot=vroegsteBlokkadeSlot(b.llId);
+      // Descending: Infinity (geen blokkade) eerst, vroege blokkades als laatste
+      return bSlot-aSlot;
+    });
+  });
+  sO.forEach(sid=>{
+    (perSchool[sid]||[]).forEach(sessie=>{
+      const llId=sessie.llId;const duur=sessie.duur;
+      const gD=llD[llId]||new Set();
+      const vD=sdv[sid]?[...sdv[sid]]:[];
+      const dO=[...werkdagen].sort((a,b)=>{
+        const aV=vD.includes(a.idx)?-100:0,bV=vD.includes(b.idx)?-100:0;
+        return(aV+(spd[a.idx]||0)*10+a.idx)-(bV+(spd[b.idx]||0)*10+b.idx);
+      });
+      let placed=false;
+      for(const dag of dO){
+        const di=dag.idx;
+        if([...gD].some(gd=>Math.abs(gd-di)<=1))continue;
+        const slots=numSlots(dag);
+        const bezet=buildBezet(plan,di);
+        // Try after last same-school session
+        const lastSameSch=(plan[di]||[]).filter(b=>b.schoolId===sid&&b.type==='sessie');
+        // Als deze school nog niet op deze dag staat: begin NA alle bestaande sessies
+        // (voorkomt dat school B tussen school A's leerlingen wordt ingepland)
+        const lastAnyEnd=(()=>{
+          if(lastSameSch.length>0)return 0; // komt hierna
+          const all=(plan[di]||[]).filter(b=>b.type==='sessie');
+          if(!all.length)return 0;
+          return Math.max(...all.map(b=>b.startSlot+llDuur(leerlingen.find(l=>l.id===b.llId))));
+        })();
+        const searchFrom=lastSameSch.length>0?(()=>{const lb=lastSameSch[lastSameSch.length-1];return lb.startSlot+llDuur(leerlingen.find(l=>l.id===lb.llId));})():lastAnyEnd;
+        // Eerste sessie van de dag: houd rekening met reistijd vanuit thuis
+        const eersteOpDag=!(plan[di]||[]).some(b=>b.type==='sessie');
+        const thuisOff=eersteOpDag&&thuisMinuten[sid]?Math.ceil(thuisMinuten[sid]/SLOT_MIN):0;
+        // Einde dag: reserveer slots voor thuis-terug
+        const thuisTerug=thuisMinuten[sid]?Math.ceil(thuisMinuten[sid]/SLOT_MIN):0;
+        const ts=findFirstFreeSlot(bezet,slots-thuisTerug,Math.max(searchFrom,thuisOff),duur,sid,di,llId);
+        if(ts<0)continue;
+        if(!plan[di])plan[di]=[];
+        plan[di].push({type:'sessie',llId,schoolId:sid,startSlot:ts});
+        plan[di].sort((a,b)=>a.startSlot-b.startSlot);
+        if(!llD[llId])llD[llId]=new Set();llD[llId].add(di);
+        spd[di]=(spd[di]||0)+1;
+        if(!sdv[sid])sdv[sid]=new Set();sdv[sid].add(di);
+        placed=true;break;
+      }
+      if(!placed){
+        for(const dag of werkdagen){
+          const di=dag.idx;
+          if([...llD[llId]||new Set()].some(gd=>gd===di))continue;
+          const slots=numSlots(dag);
+          const bezet=buildBezet(plan,di);
+          const fbEerste=!(plan[di]||[]).some(b=>b.type==='sessie');
+          const fbOff=fbEerste&&thuisMinuten[sid]?Math.ceil(thuisMinuten[sid]/SLOT_MIN):0;
+          const fbTerug=thuisMinuten[sid]?Math.ceil(thuisMinuten[sid]/SLOT_MIN):0;
+          const ts=findFirstFreeSlot(bezet,slots-fbTerug,fbOff,duur,sid,di,llId);
+          if(ts<0)continue;
+          if(!plan[di])plan[di]=[];
+          plan[di].push({type:'sessie',llId,schoolId:sid,startSlot:ts});
+          plan[di].sort((a,b)=>a.startSlot-b.startSlot);
+          if(!llD[llId])llD[llId]=new Set();llD[llId].add(di);
+          spd[di]=(spd[di]||0)+1;
+          if(!sdv[sid])sdv[sid]=new Set();sdv[sid].add(di);break;
+        }
+      }
+    });
+  });
+  return{plan,score:berekenScore(plan)};
+}
+
+function berekenScore(plan){
+  let score=100;
+  const wt=DAGEN.map((_,di)=>dagInst[di].vrij?null:(plan[di]||[]).filter(b=>b.type==='sessie').length).filter(v=>v!==null);
+  if(wt.length>0){const gem=wt.reduce((a,b)=>a+b,0)/wt.length;score-=wt.reduce((a,b)=>a+Math.abs(b-gem),0)*5;}
+  leerlingen.forEach(ll=>{const dm=DAGEN.map((_,di)=>(plan[di]||[]).some(b=>b.llId===ll.id)?di:-1).filter(i=>i>=0);for(let k=0;k<dm.length-1;k++){if(dm[k+1]-dm[k]===1)score-=20;}});
+  DAGEN.forEach((_,di)=>{const bl=(plan[di]||[]).filter(b=>b.type==='sessie'),sg={};bl.forEach(b=>{if(!sg[b.schoolId])sg[b.schoolId]=[];sg[b.schoolId].push(b);});Object.values(sg).forEach(grp=>{if(grp.length<2)return;const sorted=[...grp].sort((a,b)=>a.startSlot-b.startSlot);for(let k=0;k<sorted.length-1;k++){const endK=sorted[k].startSlot+llDuur(leerlingen.find(l=>l.id===sorted[k].llId));if(sorted[k+1].startSlot>endK+1)score-=8;}});});
+  const sd={};DAGEN.forEach((_,di)=>{(plan[di]||[]).filter(b=>b.type==='sessie').forEach(b=>{if(!sd[b.schoolId])sd[b.schoolId]=new Set();sd[b.schoolId].add(di);});});
+  Object.entries(sd).forEach(([sid,dagen])=>{const min=Math.max(...leerlingen.filter(l=>l.schoolId===sid).map(l=>l.freq),1);if(dagen.size>min)score-=15*(dagen.size-min);});
+  return Math.max(0,score);
+}
+
+function toonV(idx){
+  if(!voorstellen[idx])return;
+  renderAgenda(voorstellen[idx].plan);
+  document.getElementById('vteller').textContent=`${idx+1}/${voorstellen.length}`;
+  const badge=document.getElementById('sbadge');
+  badge.textContent=`Score: ${Math.round(voorstellen[idx].score)}`;
+  badge.className='score-badge '+(voorstellen[idx].score>=75?'badge-green':'badge-orange');
+}
+function vorigeV(){if(huidigV>0){huidigV--;toonV(huidigV);}}
+function volgendeV(){if(huidigV<voorstellen.length-1){huidigV++;toonV(huidigV);}}
+function accepteerV(){if(!voorstellen[huidigV])return;pushUndo();ingepland=JSON.parse(JSON.stringify(voorstellen[huidigV].plan));gepind={};voorstellen=[];huidigV=-1;document.getElementById("optimizer-bar").classList.remove("visible");renderAgenda();}
+function sluitOptimizer(){voorstellen=[];huidigV=-1;document.getElementById('optimizer-bar').classList.remove('visible');renderAgenda();}
+
+// ═══ WARNINGS ═══
+function renderWarnings(bron){
+  const data=bron||ingepland, warns=[];
+
+  // Leerling vaker ingepland dan huidig arrangement
+  leerlingen.forEach(ll=>{
+    const aantalGepland = DAGEN.reduce((n,_,di)=>
+      n+(data[di]||[]).filter(b=>b.llId===ll.id&&b.type==='sessie').length, 0);
+    if(aantalGepland > ll.freq){
+      const sc = scholen.find(s=>s.id===ll.schoolId);
+      warns.push(`📋 ${ll.naam} (${sc?sc.naam:'?'}): ${aantalGepland}× ingepland, maar arrangement is ${ll.freq}× per week — verwijder ${aantalGepland-ll.freq} sessie${aantalGepland-ll.freq>1?'s':''}`);
+    }
+  });
+
+  // Aaneengesloten dagen
+  leerlingen.forEach(ll=>{
+    const dm=DAGEN.map((_,di)=>(data[di]||[]).some(b=>b.llId===ll.id)?di:-1).filter(i=>i>=0);
+    for(let k=0;k<dm.length-1;k++){if(dm[k+1]-dm[k]===1)warns.push(`${ll.naam}: ${DAGEN[dm[k]]} en ${DAGEN[dm[k+1]]} zijn aaneengesloten`);}
+  });
+
+  // School te verspreid
+  const minDays={};leerlingen.forEach(ll=>{minDays[ll.schoolId]=Math.max(minDays[ll.schoolId]||0,ll.freq);});
+  const sd={};DAGEN.forEach((_,di)=>{(data[di]||[]).filter(b=>b.type==='sessie').forEach(b=>{if(!sd[b.schoolId])sd[b.schoolId]=new Set();sd[b.schoolId].add(di);});});
+  Object.entries(sd).forEach(([sid,dagen])=>{const min=minDays[sid]||1;if(dagen.size>min){const s=scholen.find(x=>x.id===sid);warns.push(`${s?s.naam:'?'}: verspreid over ${dagen.size} dagen (kan op ${min})`);} });
+
+  // Blokkade-conflicten
+  leerlingen.forEach(ll=>{
+    (ll.blokkades||[]).forEach(bl=>{
+      const duur = llDuur(ll);
+      const conflicten = (data[parseInt(bl.dagIdx)]||[]).filter(b=>
+        b.llId===ll.id && b.type==='sessie' &&
+        parseInt(b.startSlot) < parseInt(bl.startSlot)+parseInt(bl.duurSlots) &&
+        parseInt(b.startSlot)+duur > parseInt(bl.startSlot)
+      );
+      if(conflicten.length) {
+        const dagStart = dagInst[parseInt(bl.dagIdx)]?.start || '08:00';
+        const van = slotToTijd(parseInt(bl.startSlot), dagStart);
+        const tot = slotToTijd(parseInt(bl.startSlot)+parseInt(bl.duurSlots), dagStart);
+        warns.push(`⛔ ${ll.naam}: ingepland tijdens blokkade op ${DAGEN[parseInt(bl.dagIdx)]} ${van}–${tot}${bl.reden?' ('+bl.reden+')':''}`);
+      }    });
+  });
+
+  // Reistijdconflicten (opgeslagen positie valt in reistijdblok)
+  DAGEN.forEach((_,di)=>{
+    if(dagInst[di].vrij) return;
+    const dag = dagInst[di];
+    const sorted=[...(data[di]||[])].filter(b=>b.type==='sessie').sort((a,b)=>a.startSlot-b.startSlot);
+    let prevSessie=null;
+    sorted.forEach(blok=>{
+      if(prevSessie && prevSessie.schoolId !== blok.schoolId){
+        const rijMin = getRT(prevSessie.schoolId, blok.schoolId);
+        const cKey = rtKey(prevSessie.schoolId, blok.schoolId);
+        const totaalMin = reistijdenCustom[cKey]!==undefined ? reistijdenCustom[cKey] : (rijMin>0 ? rijMin+reisOverhead : 0);
+        if(totaalMin>0){
+          const rt = Math.ceil(totaalMin/SLOT_MIN);
+          const prevDuur = llDuur(leerlingen.find(l=>l.id===prevSessie.llId));
+          const travelEnd = prevSessie.startSlot + prevDuur + rt;
+          if(blok.startSlot < travelEnd){
+            const ll = leerlingen.find(l=>l.id===blok.llId);
+            const sc1 = scholen.find(s=>s.id===prevSessie.schoolId)?.naam||'?';
+            const sc2 = scholen.find(s=>s.id===blok.schoolId)?.naam||'?';
+            const geplandOm = slotToTijd(blok.startSlot, dag.start);
+            const nodigVanaf = slotToTijd(travelEnd, dag.start);
+            // reistijd-verschuivingsmelding uitgeschakeld (was blauw info-bericht)
+          }
+        }
+      }
+      prevSessie = blok;
+    });
+  });
+
+  // School niet beschikbaar
+  DAGEN.forEach((_,di)=>{
+    (data[di]||[]).filter(b=>b.type==='sessie').forEach(b=>{
+      const ll=leerlingen.find(l=>l.id===b.llId);
+      const sc=scholen.find(s=>s.id===b.schoolId);
+      if(!sc?.beschikbaarheid) return;
+      const besc = sc.beschikbaarheid[di];
+      if(besc===null||besc===false) warns.push(`${ll?.naam||'?'}: ${sc.naam} is op ${DAGEN[di]} niet beschikbaar`);
+      else if(besc?.start){
+        const sesStart=toMin(dagInst[di].start)+b.startSlot*SLOT_MIN;
+        const sesEind=sesStart+llDuur(ll)*SLOT_MIN;
+        if(sesStart<toMin(besc.start)||sesEind>toMin(besc.eind))
+          warns.push(`${ll?.naam||'?'}: ${sc.naam} bereikbaar ${besc.start}–${besc.eind} op ${DAGEN[di]}`);
+      }
+    });
+  });
+
+  const el=document.getElementById('warnings-area');
+  const heeftData=Object.values(data).some(arr=>arr.length>0);
+  // Blauwe info-meldingen worden niet getoond (enkel echte waarschuwingen)
+  const echteWaarschuwingen = warns.filter(w=>!w.startsWith('info:'));
+  if(!echteWaarschuwingen.length&&heeftData)
+    el.innerHTML='<div class="ok-item">✓ Rooster klopt — alle regels worden gevolgd</div>';
+  else
+    el.innerHTML=echteWaarschuwingen.map(w=>`<div class="warn-item">⚠ ${w}</div>`).join('');
+}
+
+
+
+function renderPrintKmFooter(data) {
+  const footer = document.getElementById('print-km-footer');
+  if (!footer) return;
+  const basis = data || ingepland;
+  let html = '<div class="print-km-spacer"></div>';
+  DAGEN.forEach((_, di) => {
+    const dag = dagInst[di];
+    if (dag.vrij) { html += '<div class="print-km-cell"></div>'; return; }
+    const sessies = (basis[di]||[]).filter(b => b.type === 'sessie');
+    const schoolIds = [];
+    for (const b of sessies) { if (b.schoolId && !schoolIds.includes(b.schoolId)) schoolIds.push(b.schoolId); }
+    let dagKm = 0, heeftKm = false;
+    if (thuisAdres && schoolIds.length) {
+      const tk = thuisKm[schoolIds[0]]; if (tk != null) { dagKm += tk; heeftKm = true; }
+    }
+    for (let i = 0; i < schoolIds.length - 1; i++) {
+      const km = afstanden[rtKey(schoolIds[i], schoolIds[i+1])];
+      if (km != null) { dagKm += km; heeftKm = true; }
+    }
+    if (thuisAdres && schoolIds.length) {
+      const tk = thuisKm[schoolIds[schoolIds.length-1]]; if (tk != null) { dagKm += tk; }
+    }
+    html += `<div class="print-km-cell">${heeftKm ? '\uD83D\uDE97 ' + dagKm.toFixed(1) + ' km' : ''}</div>`;
+  });
+  footer.innerHTML = html;
+}
+// ═══ PRINT HEADER & NAAM ═══
+function updatePrintHeader() {
+  // Titel
+  const titel = document.getElementById('print-titel');
+  if (titel) {
+    titel.innerHTML = gebruikersnaam
+      ? `Week<em>planner</em> \u2014 ${gebruikersnaam}`
+      : 'Week<em>planner</em>';
+  }
+  // Sync export filename met naam (alleen als het veld nog leeg is)
+  const en=document.getElementById("export-naam");
+  if(en&&gebruikersnaam)en.value="weekrooster-"+gebruikersnaam.toLowerCase().replace(/ /g,"-");
+  // Naam-input sync (bij laden vanuit JSON)
+  const ni = document.getElementById('naam-input');
+  if (ni && ni.value !== gebruikersnaam) ni.value = gebruikersnaam;
+  // Km-rij per dag
+  const kmRij = document.getElementById('print-km-rij');
+  if (!kmRij) return;
+  const werkdagen = dagInst.map((d,i) => ({...d,idx:i})).filter(d => !d.vrij);
+  const items = [];
+  for (const dag of werkdagen) {
+    const sessies = (ingepland[dag.idx]||[]).filter(b => b.type === 'sessie');
+    const schoolIds = [];
+    for (const b of sessies) { if (b.schoolId && !schoolIds.includes(b.schoolId)) schoolIds.push(b.schoolId); }
+    let dagKm = 0; let heeftKm = false;
+    // Thuis → eerste school
+    if (thuisAdres && schoolIds.length) {
+      const tk = thuisKm[schoolIds[0]];
+      if (tk != null) { dagKm += tk; heeftKm = true; }
+    }
+    // Tussen scholen
+    for (let i = 0; i < schoolIds.length - 1; i++) {
+      const km = afstanden[rtKey(schoolIds[i], schoolIds[i+1])];
+      if (km != null) { dagKm += km; heeftKm = true; }
+    }
+    // Laatste school → Thuis
+    if (thuisAdres && schoolIds.length) {
+      const tk = thuisKm[schoolIds[schoolIds.length - 1]];
+      if (tk != null) { dagKm += tk; }
+    }
+    const kmTekst = heeftKm ? ` \u00B7 ${dagKm.toFixed(1)} km` : '';
+    items.push(`<span><strong>${dag.naam}</strong> ${dag.start}\u2013${dag.eind}${kmTekst}</span>`);
+  }
+  kmRij.innerHTML = items.join('');
+}
+
+// ═══ POINTER DRAG & DROP (muis + touch) ═══
+let _pdActive = false;
+
+function startPointerDrag(e, state) {
+  if(_pdActive) return;
+  _pdActive = true;
+
+  // Ghost element
+  const naam = state.llId ? (leerlingen.find(l=>l.id===state.llId)?.naam||'?') : '☕ Pauze';
+  const p = state.schoolId ? pal(state.schoolId) : {bg:'#e8e8e8',border:'#aaa',text:'#333'};
+  const ghost = document.createElement('div');
+  ghost.id = 'drag-ghost';
+  ghost.textContent = naam;
+  ghost.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;background:${p.bg};border-color:${p.border};color:${p.text}`;
+  ghost.className = 'drag-ghost';
+  document.body.appendChild(ghost);
+
+  try{e.currentTarget?.setPointerCapture(e.pointerId);}catch(_){}
+  document.addEventListener('pointermove', _pdMove);
+  document.addEventListener('pointerup',   _pdUp,     {once:true});
+  document.addEventListener('pointercancel',_pdCancel,{once:true});
+}
+
+function _pdMove(e) {
+  if(!_pdActive || !dragState) return;
+  const ghost = document.getElementById('drag-ghost');
+  if(ghost) { ghost.style.left=e.clientX+'px'; ghost.style.top=e.clientY+'px'; }
+
+  if(ghost) ghost.style.visibility='hidden';
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  if(ghost) ghost.style.visibility='';
+
+  document.querySelectorAll('.dag-col.drag-over').forEach(c=>c.classList.remove('drag-over'));
+  document.querySelectorAll('.drop-preview.vis').forEach(p=>p.classList.remove('vis'));
+
+  const col = under?.closest('[data-di]');
+  if(!col) return;
+  const di = parseInt(col.dataset.di);
+  const dag = dagInst[di];
+  if(dag.vrij) return;
+  col.classList.add('drag-over');
+
+  const preview = col.querySelector('.drop-preview');
+  if(!preview) return;
+  const rect = col.getBoundingClientRect();
+  const absSlot = Math.floor((e.clientY - rect.top) / SH);
+  const dayOffset = (toMin(dag.start) - GRID_START) / SLOT_MIN;
+  const targetSlot = Math.max(0, Math.min(Math.round(absSlot - dayOffset), numSlots(dag)-1));
+  const previewDuur = dragState.type==='pauze'?(dragState.duurSlots||2)
+    :dragState.llId?llDuur(leerlingen.find(l=>l.id===dragState.llId)):2;
+  const py = slotToGridY(dag.start, targetSlot);
+  preview.style.top    = (py+1)+'px';
+  preview.style.height = (previewDuur*SH-4)+'px';
+
+  let isValid = true;
+  if(dragState.llId) {
+    const err = checkConstraints(dragState.llId, di, targetSlot);
+    const alreadyHere = (ingepland[di]||[]).some((b,i)=>
+      b.llId===dragState.llId&&b.type==='sessie'&&
+      !(dragState.bron==='rooster'&&dragState.dagIdx===di&&i===dragState.blokIdx));
+    if(err||alreadyHere) isValid=false;
+  }
+  const pColor = isValid?'#16a34a':'#e11d48';
+  preview.style.borderColor = pColor;
+  preview.style.background  = isValid?'rgba(22,163,74,.12)':'rgba(225,29,72,.1)';
+  const tEl=preview.querySelector('.drop-preview-time');
+  const nEl=preview.querySelector('.drop-preview-name');
+  if(tEl){tEl.style.color=pColor;tEl.textContent=slotToTijd(targetSlot,dag.start);}
+  if(nEl) nEl.textContent=dragState.llId?(leerlingen.find(l=>l.id===dragState.llId)?.naam||''):'☕ Pauze';
+  preview.classList.add('vis');
+}
+
+function _pdUp(e) {
+  document.removeEventListener('pointermove', _pdMove);
+  if(!dragState){_pdCleanup();return;}
+  const ghost=document.getElementById('drag-ghost');
+  if(ghost) ghost.style.visibility='hidden';
+  const under=document.elementFromPoint(e.clientX,e.clientY);
+  if(ghost) ghost.style.visibility='';
+  const col=under?.closest('[data-di]');
+  if(col){
+    const di=parseInt(col.dataset.di);
+    const dag=dagInst[di];
+    const rect=col.getBoundingClientRect();
+    const absSlot=Math.floor((e.clientY-rect.top)/SH);
+    const dayOffset=(toMin(dag.start)-GRID_START)/SLOT_MIN;
+    const rawSlot=Math.max(0,Math.min(Math.round(absSlot-dayOffset),numSlots(dag)-1));
+    const startSlot=visToPlanSlot(di,rawSlot);
+    performDrop(di,startSlot);
+  }
+  _pdCleanup();
+}
+
+function _pdCancel() {
+  document.removeEventListener('pointermove', _pdMove);
+  _pdCleanup();
+}
+
+function _pdCleanup() {
+  _pdActive=false;
+  const ghost=document.getElementById('drag-ghost');
+  if(ghost) ghost.remove();
+  document.querySelectorAll('.dag-col.drag-over').forEach(c=>c.classList.remove('drag-over'));
+  document.querySelectorAll('.drop-preview.vis').forEach(p=>p.classList.remove('vis'));
+  verbergBeschikbaarheidsOverlay();
+  dragState=null;
+}
+
+// ═══ UNDO ═══
+function snapShot() {
+  return JSON.stringify({
+    ingepland:JSON.parse(JSON.stringify(ingepland)),
+    gepind:JSON.parse(JSON.stringify(gepind)),
+    scholen:JSON.parse(JSON.stringify(scholen)),
+    leerlingen:JSON.parse(JSON.stringify(leerlingen)),
+    reistijden:JSON.parse(JSON.stringify(reistijden)),
+    reistijdenCustom:JSON.parse(JSON.stringify(reistijdenCustom)),
+    dagInst:JSON.parse(JSON.stringify(dagInst)),
+    afstanden:JSON.parse(JSON.stringify(afstanden)),
+    thuisAdres, thuisKm:JSON.parse(JSON.stringify(thuisKm)), thuisMinuten:JSON.parse(JSON.stringify(thuisMinuten)),
+    overReistijd:[...overReistijd]
+  });
+}
+function pushUndo() {
+  undoStack.push(snapShot());
+  if (undoStack.length > MAX_UNDO) undoStack.shift();
+  updateUndoBtn();
+}
+function undo() {
+  if (!undoStack.length) return;
+  const s = JSON.parse(undoStack.pop());
+  ingepland=s.ingepland; gepind=s.gepind; scholen=s.scholen; leerlingen=s.leerlingen;
+  reistijden=s.reistijden; reistijdenCustom=s.reistijdenCustom; dagInst=s.dagInst;
+  afstanden=s.afstanden||{}; thuisAdres=s.thuisAdres||''; thuisKm=s.thuisKm||{}; thuisMinuten=s.thuisMinuten||{};
+  overReistijd=new Set(s.overReistijd);
+  updateUndoBtn();
+  renderScholen(); renderSelSchool(); renderLeerlingen(); renderDagInst(); renderRTMatrix(); renderKmPanel(); renderAgenda();
+  showToast('Ongedaan gemaakt \u21A9');
+}
+function updateUndoBtn() {
+  const b=document.getElementById('undo-btn');
+  if(b){b.disabled=!undoStack.length;b.style.opacity=undoStack.length?'1':'0.45';}
+}
+
+// ═══ SCHOOL BEWERKEN ═══
+function editSchool(id) {
+  const sc=scholen.find(s=>s.id===id);
+  if(!sc)return;
+  editingSchoolId=id;
+  document.getElementById('edit-sc-naam').value=sc.naam;
+  document.getElementById('edit-sc-adres').value=sc.adres||'';
+  document.getElementById('sc-edit-status').textContent='';
+  document.getElementById('sc-edit-opslaan').disabled=false;
+  document.getElementById('school-edit-modal').classList.add('open');
+}
+function sluitSchoolEditModal() {
+  document.getElementById('school-edit-modal').classList.remove('open');
+  editingSchoolId=null;
+}
+async function slaSchoolOp() {
+  const sc=scholen.find(s=>s.id===editingSchoolId);
+  if(!sc)return;
+  const nieuwNaam=document.getElementById('edit-sc-naam').value.trim();
+  const nieuwAdres=document.getElementById('edit-sc-adres').value.trim();
+  if(!nieuwNaam)return;
+  pushUndo();
+  const adresGewijzigd=(sc.adres||'')!==nieuwAdres;
+  sc.naam=nieuwNaam; sc.adres=nieuwAdres;
+  if(adresGewijzigd && nieuwAdres && scholen.length>1) {
+    const st=document.getElementById('sc-edit-status');
+    const btn=document.getElementById('sc-edit-opslaan');
+    st.textContent='Reistijden herberekenen\u2026'; btn.disabled=true;
+    await herberekeningVoorSchool(editingSchoolId);
+    btn.disabled=false;
+  }
+  sluitSchoolEditModal();
+  renderScholen(); renderSelSchool(); renderRTMatrix(); renderKmPanel(); renderAgenda();
+}
+async function herberekeningVoorSchool(id) {
+  const sc=scholen.find(s=>s.id===id);
+  if(!sc||!sc.adres)return;
+  const mc=await geocodeer(sc.adres);
+  if(!mc)return;
+  for(const other of scholen.filter(s=>s.id!==id)) {
+    if(!other.adres)continue;
+    await new Promise(r=>setTimeout(r,300));
+    const oc=await geocodeer(other.adres);
+    if(!oc)continue;
+    try{
+      const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${mc.lon},${mc.lat};${oc.lon},${oc.lat}?overview=false`);
+      const d=await r.json();
+      if(d.routes?.[0]){
+        const key=rtKey(id,other.id);
+        reistijden[key]=Math.round(d.routes[0].duration/60);
+        afstanden[key]=Math.round(d.routes[0].distance/100)/10;
+      }
+    }catch(e){}
+    await new Promise(r=>setTimeout(r,300));
+  }
+  if(thuisAdres){
+    const tc=await geocodeer(thuisAdres);
+    if(tc){
+      try{
+        const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${tc.lon},${tc.lat};${mc.lon},${mc.lat}?overview=false`);
+        const d=await r.json();
+        if(d.routes?.[0]){thuisKm[id]=Math.round(d.routes[0].distance/100)/10;thuisMinuten[id]=Math.round(d.routes[0].duration/60);}
+      }catch(e){}
+    }
+  }
+  const st=document.getElementById('sc-edit-status');
+  if(st)st.textContent='\u2713 Reistijden bijgewerkt';
+  renderRTMatrix();
+}
+
+// ═══ KILOMETER REGISTRATIE ═══
+async function berekenThuisKm() {
+  if(!thuisAdres){showToast('Vul eerst een thuisadres in');return;}
+  const st=document.getElementById('km-status');
+  if(st)st.textContent='Berekenen\u2026';
+  const tc=await geocodeer(thuisAdres);
+  if(!tc){if(st)st.textContent='\u2717 Adres niet gevonden';return;}
+  for(const sc of scholen){
+    if(!sc.adres)continue;
+    await new Promise(r=>setTimeout(r,300));
+    const oc=await geocodeer(sc.adres);
+    if(!oc)continue;
+    try{
+      const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${tc.lon},${tc.lat};${oc.lon},${oc.lat}?overview=false`);
+      const d=await r.json();
+      if(d.routes?.[0]){thuisKm[sc.id]=Math.round(d.routes[0].distance/100)/10;thuisMinuten[sc.id]=Math.round(d.routes[0].duration/60);}
+    }catch(e){}
+    await new Promise(r=>setTimeout(r,300));
+  }
+  if(st)st.textContent='\u2713 Bijgewerkt';
+  renderKmPanel();
+  renderAgenda(); // dag-koppen en print-kop bijwerken met thuis-km
+}
+function renderKmPanel() {
+  const el=document.getElementById('km-panel');
+  if(!el)return;
+  const ti=document.getElementById('thuis-adres-input');
+  if(ti&&ti.value!==thuisAdres)ti.value=thuisAdres;
+  const werkdagen=dagInst.map((d,i)=>({...d,idx:i})).filter(d=>!d.vrij);
+  let weekTotaal=0; const rijen=[];
+  for(const dag of werkdagen){
+    const sessies=(ingepland[dag.idx]||[]).filter(b=>b.type==='sessie');
+    if(!sessies.length)continue;
+    const schoolIds=[];
+    for(const b of sessies){if(b.schoolId&&!schoolIds.includes(b.schoolId))schoolIds.push(b.schoolId);}
+    if(!schoolIds.length)continue;
+    let dagKm=0; let heeftKm=false;
+    const thuisNaarEerste=thuisAdres?(thuisKm[schoolIds[0]]??null):null;
+    if(thuisNaarEerste!==null){dagKm+=thuisNaarEerste;heeftKm=true;}
+    for(let i=0;i<schoolIds.length-1;i++){
+      const km=afstanden[rtKey(schoolIds[i],schoolIds[i+1])]??null;
+      if(km!==null){dagKm+=km;heeftKm=true;}
+    }
+    const laatste=schoolIds[schoolIds.length-1];
+    const terugThuis=thuisAdres?(thuisKm[laatste]??null):null;
+    if(terugThuis!==null){dagKm+=terugThuis;heeftKm=true;}
+    weekTotaal+=dagKm;
+    const namen=thuisAdres
+      ?['Thuis',...schoolIds.map(id=>scholen.find(s=>s.id===id)?.naam||'?'),'Thuis']
+      :schoolIds.map(id=>scholen.find(s=>s.id===id)?.naam||'?');
+    rijen.push({dag:dag.naam,route:namen.join(' \u2192 '),km:dagKm,heeftKm});
+  }
+  if(!rijen.length){el.innerHTML='<div style="font-size:12px;color:var(--text-3);padding:6px 0">Nog geen sessies ingepland</div>';return;}
+  let html=rijen.map(r=>`<div class="km-dag-row"><span class="km-dag-naam">${r.dag}</span><span class="km-route" title="${r.route}">${r.route}</span><span class="km-km">${r.heeftKm?r.km.toFixed(1)+' km':'&#8212;'}</span></div>`).join('');
+  html+=`<div class="km-dag-row km-totaal"><span class="km-dag-naam">Week totaal</span><span class="km-route"></span><span class="km-km">${weekTotaal>0?weekTotaal.toFixed(1)+' km':'&#8212;'}</span></div>`;
+  el.innerHTML=html;
+  updatePrintHeader(); // print-kop km meteen bijwerken
+}
+
+// ═══ AUTO-SAVE (localStorage) ═══
+const LS_KEY = 'weekplanner_autosave';
+
+let _saveTimer = null;
+function autoSave() {
+  // Debounced: wacht 800ms na de laatste wijziging, dan pas opslaan
+  clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(() => {
+    try {
+      const data = {scholen,leerlingen,dagInst,ingepland,gepind,reistijden,
+        reistijdenCustom,reisOverhead,afstanden,thuisAdres,thuisKm,thuisMinuten,
+        gebruikersnaam,_v:2};
+      localStorage.setItem(LS_KEY, JSON.stringify(data));
+      toonAutoSaveStatus();
+    } catch(e) { console.warn('Auto-save mislukt:', e); }
+  }, 800);
+}
+
+function autoLoad() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (!d._v) return false;
+    scholen=d.scholen||[]; leerlingen=d.leerlingen||[];
+    dagInst=d.dagInst||DAGEN.map(n=>({naam:n,vrij:false,start:'08:00',eind:'17:00'}));
+    ingepland=d.ingepland||{}; gepind=d.gepind||{};
+    reistijden=d.reistijden||{}; reistijdenCustom=d.reistijdenCustom||{};
+    reisOverhead=d.reisOverhead??15;
+    afstanden=d.afstanden||{}; thuisAdres=d.thuisAdres||'';
+    thuisKm=d.thuisKm||{}; thuisMinuten=d.thuisMinuten||{};
+    gebruikersnaam=d.gebruikersnaam||'';
+    leerlingen.forEach(ll=>{if(!ll.duurSlots)ll.duurSlots=2;if(!ll.blokkades)ll.blokkades=[];});
+    scholen.forEach(sc=>{if(!sc.beschikbaarheid)sc.beschikbaarheid={};});
+    return true;
+  } catch(e) { console.warn('Auto-load mislukt:', e); return false; }
+}
+
+function cacheWissen() {
+  if(!confirm('Cache wissen en alles resetten?')) return;
+  localStorage.removeItem(LS_KEY);
+  location.reload();
+}
+
+function toonAutoSaveStatus() {
+  const el = document.getElementById('autosave-status');
+  if (!el) return;
+  const nu = new Date();
+  const tijd = nu.toLocaleTimeString('nl-NL', {hour:'2-digit', minute:'2-digit'});
+  el.textContent = '✓ Auto-opgeslagen ' + tijd;
+  el.style.opacity = '1';
+  clearTimeout(el._fadeTimer);
+  el._fadeTimer = setTimeout(() => { el.style.opacity = '0'; }, 3000);
+}
+
+// ═══ INIT ═══
+const _heeftCache = autoLoad();
+renderScholen();renderSelSchool();renderLeerlingen();renderDagInst();updatePrintClip();renderRTMatrix();renderAgenda();renderKmPanel();renderUnplanned();updatePrintHeader();
+if(_heeftCache) { toonMsg('Rooster hersteld uit cache ✓'); }
+document.addEventListener("keydown",e=>{
+  const t=document.activeElement?.tagName;
+  if(t==="INPUT"||t==="TEXTAREA"||t==="SELECT")return;
+  if((e.ctrlKey||e.metaKey)&&e.key==="z"&&!e.shiftKey){e.preventDefault();undo();return;}
+  if(e.key==="a"||e.key==="A"){e.preventDefault();startOptimizer();return;}
+  if(e.key==="s"||e.key==="S"){e.preventDefault();openDrawer("opslaan");return;}
+  if(e.key==="p"||e.key==="P"){e.preventDefault();addPauzeOpDag(0);return;}
+  if(e.key==="Escape"){sluitDrawer();sluitSchoolEditModal();_pdCleanup();}
+});
+setTimeout(()=>{const s=document.getElementById('agenda-scroll');if(s)s.scrollTop=2*SH;},100);
+// Print-clip via CSS-variabelen (betrouwbaarder dan beforeprint-events)
+function updatePrintClip() {
+  const werkdagen = dagInst.filter(d => !d.vrij);
+  if (!werkdagen.length) return;
+  const vroegsteStart = Math.min(...werkdagen.map(d => toMin(d.start)));
+  const laasteEind   = Math.max(...werkdagen.map(d => toMin(d.eind)));
+  const topPx    = (vroegsteStart - GRID_START) / SLOT_MIN * SH;
+  const hoogtePx = (laasteEind   - vroegsteStart) / SLOT_MIN * SH;
+  const r = document.documentElement.style;
+  r.setProperty('--print-grid-offset', `-${topPx}px`);
+  r.setProperty('--print-scroll-h', `${hoogtePx}px`);
+}
+</script>
+</body>
+</html>
