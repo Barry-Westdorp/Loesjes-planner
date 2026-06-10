@@ -120,7 +120,8 @@ html,body{height:100%;overflow:hidden;font-family:var(--f-body);background:var(-
 .blok-school{font-size:9px;font-weight:400;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.2;font-style:italic}
 .blok-tijd{font-size:8px;font-weight:500;opacity:.55;line-height:1.2}
 .blok.pauze{background:var(--surface-2);border-color:var(--border-strong);color:var(--text-2);cursor:pointer;font-style:italic;font-weight:400}
-.blok.reistijd{background:var(--surface-2);border-color:var(--border);color:var(--text-3);cursor:default;font-style:italic;font-size:10px;font-weight:400;left:2px;right:2px}
+.blok.reistijd{background:repeating-linear-gradient(45deg,#FEF3E7,#FEF3E7 7px,#FBEAD7 7px,#FBEAD7 14px);border-color:#E8B878;color:#7C4A12;cursor:pointer;font-style:normal;font-size:10px;font-weight:500;left:2px;right:2px}
+.blok.reistijd:hover{box-shadow:0 3px 12px rgba(180,100,0,.22);border-color:#D9952F}
 .blok.gepind{border-style:dashed;opacity:.82;cursor:default}
 .pin-btn{position:absolute;top:2px;right:3px;background:none;border:none;padding:0;font-size:10px;cursor:pointer;opacity:.45;line-height:1;flex-shrink:0}
 .pin-btn:hover{opacity:1}
@@ -354,10 +355,21 @@ html,body{height:100%;overflow:hidden;font-family:var(--f-body);background:var(-
       <div class="day-grid" id="day-grid"></div>
     </div>
     <div class="d-section" id="tab-reistijden">
-      <label class="f-label">Beweegtijd (overhead)</label>
-      <div class="overhead-row">
-        <input type="number" class="f-input" id="overhead-input" value="15" min="0" max="60" onchange="reisOverhead=parseInt(this.value)||0;renderAgenda()">
-        <span class="overhead-label">minuten standaard beweegtijd<br><span style="font-size:10px;color:var(--text-3)">Inpakken · lopen naar auto · parkeren · klaarleggen</span></span>
+      <label class="f-label">Opstart- en afsluittijd</label>
+      <div class="overhead-row" style="flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:6px">
+          <input type="number" class="f-input" id="opstart-input" value="5" min="0" max="30" style="max-width:62px" onchange="opstartMin=parseInt(this.value)||0;renderAgenda()">
+          <span class="overhead-label" style="flex:none">min opstart</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <input type="number" class="f-input" id="afsluit-input" value="5" min="0" max="30" style="max-width:62px" onchange="afsluitMin=parseInt(this.value)||0;renderAgenda()">
+          <span class="overhead-label" style="flex:none">min afsluit</span>
+        </div>
+      </div>
+      <div style="font-size:10px;color:var(--text-3);margin:-4px 0 12px;line-height:1.5">
+        <strong>Opstart</strong> = naar binnen lopen, spullen klaarleggen (vóór 1e sessie op een locatie).<br>
+        <strong>Afsluit</strong> = opruimen, naar de auto lopen (ná laatste sessie, als je daarna reist).<br>
+        Reistijd + opstart (+ afsluit) worden samen naar boven afgerond op een kwartier.
       </div>
       <label class="f-label">Reistijd per schoolpaar (alleen rijtijd)</label>
       <button class="btn" onclick="berekenAlleReistijden()" style="margin-bottom:10px">↺ Berekenen via adres</button>
@@ -465,7 +477,9 @@ let dagInst = DAGEN.map(d => ({naam:d, vrij:false, start:'08:00', eind:'17:00'})
 let ingepland = {}, gepind = {}, reistijden = {};
 let reistijdenCustom = {}; // rtKey → totaalMinuten (manual override incl overhead)
 let overReistijd = new Set(); // 'dagIdx_blokIdx' sessions placed over travel time
-let reisOverhead = 15; // minutes
+let reisOverhead = 15; // (verouderd, behouden voor backward-compat bij oude JSON)
+let opstartMin = 5; // minuten opstart vóór eerste sessie op een locatie
+let afsluitMin = 5; // minuten afsluit ná laatste sessie op een locatie (alleen als daarna gereisd wordt)
 let voorstellen = [], huidigV = -1, dragState = null;
 let zoekTimer = null, pendingSuggesties = [];
 let afstanden = {}; // rtKey → km
@@ -491,12 +505,12 @@ function slotToTijd(s, dagStart) {
 }
 function rtKey(a,b) { return [a,b].sort().join('|'); }
 function getRT(a,b) { if(a===b) return 0; return reistijden[rtKey(a,b)] || 0; }
-// Travel slots = ceil((rijtijd + overhead) / SLOT_MIN), or 0 if rijtijd==0
+// Travel slots between two schools = ceil((afsluit + rijtijd + opstart) / SLOT_MIN), or 0 if rijtijd==0
 function rtSlotsTotaal(a,b) {
   if(a===b) return 0;
   const rt = getRT(a,b);
   if(rt === 0) return 0;
-  return Math.ceil((rt + reisOverhead) / SLOT_MIN);
+  return Math.ceil((afsluitMin + rt + opstartMin) / SLOT_MIN);
 }
 function llDuur(ll) { return ll?.duurSlots || 2; } // default 2 slots = 30 min
 function slotToGridY(dagStart, slot) {
@@ -1003,7 +1017,8 @@ function renderDagInst() {
   document.getElementById('day-grid').innerHTML = dagInst.map((dag,i) => `
     <div class="day-card ${dag.vrij?'off':''}">
       <div class="day-card-name"><span>${dag.naam}</span><span class="day-toggle" onclick="toggleVrij(${i})">${dag.vrij?'Werkdag':'Vrij'}</span></div>
-      ${!dag.vrij?`<div class="t-fields">Van <input type="time" value="${dag.start}" onchange="setDagTijd(${i},'start',this.value)"> tot <input type="time" value="${dag.eind}" onchange="setDagTijd(${i},'eind',this.value)"></div>`:'<div style="font-size:10px;color:var(--text-3)">Geen sessies</div>'}
+      ${!dag.vrij?`<div class="t-fields">Vertrek <input type="time" value="${dag.start}" onchange="setDagTijd(${i},'start',this.value)" title="Vertrekmoment van huis — eerste sessie begint na reistijd"> tot <input type="time" value="${dag.eind}" onchange="setDagTijd(${i},'eind',this.value)"></div>
+        <div style="font-size:9px;color:var(--text-3);margin-top:3px;line-height:1.3">Vertrek van huis — eerste sessie begint na reistijd</div>`:'<div style="font-size:10px;color:var(--text-3)">Geen sessies</div>'}
     </div>`).join('');
   updatePrintClip(); // altijd bijwerken als dagInst verandert (ook na JSON-laden)
 }
@@ -1073,6 +1088,14 @@ function addPauzeOpDag(di) {
 function addPauze() { addPauzeOpDag(0); }
 
 // ═══ TRAVEL TIME INSERTION ═══
+// Model:
+//  - Thuis → eerste school : reistijd + opstart, samen naar boven afgerond op kwartier
+//  - School A → School B    : afsluit + reistijd + opstart, samen afgerond
+//  - Laatste school → Thuis : afsluit + reistijd, samen afgerond
+// De opstart/afsluit zijn standaard 5 min maar per blok aanpasbaar via reistijdenCustom
+// (sleutel = rtKey of speciale thuis-sleutel). Een custom-waarde vervangt de TOTALE minuten.
+function thuisRtKey(schoolId, richting){ return `__THUIS__${richting}|${schoolId}`; }
+
 function voegReistijdToe(plan) {
   const result={};
   DAGEN.forEach((_,di)=>{result[di]=JSON.parse(JSON.stringify(plan[di]||[]));});
@@ -1083,15 +1106,22 @@ function voegReistijdToe(plan) {
     let prevSessie=null;
     let cursor=0; // tracks end of last placed block to prevent overlaps
 
-    // Thuis → eerste school blok
+    // Thuis → eerste school: reistijd + opstart, samen afgerond
     const firstSessie = sorted.find(b=>b.type==='sessie');
-    if(firstSessie && thuisMinuten[firstSessie.schoolId]){
-      const tm=Math.ceil(thuisMinuten[firstSessie.schoolId]/SLOT_MIN);
-      const scNaam=scholen.find(s=>s.id===firstSessie.schoolId)?.naam||'?';
-      nieuw.push({type:'reistijd',vanSchool:'__THUIS__',naarSchool:firstSessie.schoolId,
-        startSlot:0,totSlots:tm,rijMin:thuisMinuten[firstSessie.schoolId],
-        totaalMin:thuisMinuten[firstSessie.schoolId],isThuis:true});
-      cursor=tm; // schuif alle sessies op
+    if(firstSessie){
+      const rijMin = thuisMinuten[firstSessie.schoolId] || 0;
+      if(rijMin > 0){
+        const cKey = thuisRtKey(firstSessie.schoolId,'heen');
+        const standaardMin = rijMin + opstartMin;
+        const totaalMin = reistijdenCustom[cKey] !== undefined ? reistijdenCustom[cKey] : standaardMin;
+        const tm = totaalMin > 0 ? Math.ceil(totaalMin / SLOT_MIN) : 0;
+        if(tm > 0){
+          nieuw.push({type:'reistijd', vanSchool:'__THUIS__', naarSchool:firstSessie.schoolId,
+            startSlot:0, totSlots:tm, rijMin, opstartMin, afsluitMin:0,
+            standaardMin, totaalMin, isThuis:true, customKey:cKey});
+          cursor = tm; // eerste sessie pas ná reistijd + opstart
+        }
+      }
     }
 
     sorted.forEach(blok=>{
@@ -1100,47 +1130,56 @@ function voegReistijdToe(plan) {
       if(b.type==='sessie' && prevSessie && prevSessie.schoolId !== b.schoolId){
         const rijMin = getRT(prevSessie.schoolId, b.schoolId);
         const customKey = rtKey(prevSessie.schoolId, b.schoolId);
+        // standaard = afsluit (vertrek vorige school) + rijtijd + opstart (nieuwe school)
+        const standaardMin = rijMin > 0 ? afsluitMin + rijMin + opstartMin : 0;
         const totaalMin = reistijdenCustom[customKey] !== undefined
           ? reistijdenCustom[customKey]
-          : (rijMin > 0 ? rijMin + reisOverhead : 0);
+          : standaardMin;
         const rt = totaalMin > 0 ? Math.ceil(totaalMin / SLOT_MIN) : 0;
         const hasCustomZero = totaalMin === 0 && reistijdenCustom[customKey] !== undefined;
         if(rt > 0){
           const prevDuur = llDuur(leerlingen.find(l=>l.id===prevSessie.llId));
           const travelStart = prevSessie.startSlot + prevDuur;
           nieuw.push({type:'reistijd', vanSchool:prevSessie.schoolId, naarSchool:b.schoolId,
-            startSlot:travelStart, totSlots:rt, rijMin, totaalMin});
+            startSlot:travelStart, totSlots:rt, rijMin, opstartMin, afsluitMin,
+            standaardMin, totaalMin, customKey});
           cursor = travelStart + rt;
           if(b.startSlot < cursor) b.startSlot = cursor;
         } else if(hasCustomZero) {
-          // Ghost block: visible but takes no space (1 slot display, 0 cursor advance)
           const prevDuur = llDuur(leerlingen.find(l=>l.id===prevSessie.llId));
           const travelStart = prevSessie.startSlot + prevDuur;
           nieuw.push({type:'reistijd', vanSchool:prevSessie.schoolId, naarSchool:b.schoolId,
-            startSlot:travelStart, totSlots:1, rijMin, totaalMin:0, isGhost:true});
-          // Don't advance cursor — ghost takes no scheduling space
+            startSlot:travelStart, totSlots:1, rijMin, opstartMin, afsluitMin,
+            standaardMin, totaalMin:0, isGhost:true, customKey});
         }
       }
 
-      // Cursor tracking: prevent overlap between ANY consecutive blocks
       b.startSlot = Math.max(b.startSlot, cursor);
       nieuw.push(b);
 
-      // Advance cursor past this block
       const dur = b.type==='sessie'
         ? llDuur(leerlingen.find(l=>l.id===b.llId))
         : (b.totSlots || b.duurSlots || 1);
       cursor = b.startSlot + dur;
       if(b.type==='sessie') prevSessie = b;
     });
-    // Laatste school → Thuis blok
+
+    // Laatste school → Thuis: afsluit + reistijd, samen afgerond
     const lastSessie=[...nieuw].reverse().find(b=>b.type==='sessie');
-    if(lastSessie && thuisMinuten[lastSessie.schoolId]){
-      const tm=Math.ceil(thuisMinuten[lastSessie.schoolId]/SLOT_MIN);
-      const lastDuur=llDuur(leerlingen.find(l=>l.id===lastSessie.llId));
-      nieuw.push({type:'reistijd',vanSchool:lastSessie.schoolId,naarSchool:'__THUIS__',
-        startSlot:lastSessie.startSlot+lastDuur,totSlots:tm,
-        rijMin:thuisMinuten[lastSessie.schoolId],totaalMin:thuisMinuten[lastSessie.schoolId],isThuis:true});
+    if(lastSessie){
+      const rijMin = thuisMinuten[lastSessie.schoolId] || 0;
+      if(rijMin > 0){
+        const cKey = thuisRtKey(lastSessie.schoolId,'terug');
+        const standaardMin = afsluitMin + rijMin;
+        const totaalMin = reistijdenCustom[cKey] !== undefined ? reistijdenCustom[cKey] : standaardMin;
+        const tm = totaalMin > 0 ? Math.ceil(totaalMin / SLOT_MIN) : 0;
+        if(tm > 0){
+          const lastDuur=llDuur(leerlingen.find(l=>l.id===lastSessie.llId));
+          nieuw.push({type:'reistijd', vanSchool:lastSessie.schoolId, naarSchool:'__THUIS__',
+            startSlot:lastSessie.startSlot+lastDuur, totSlots:tm, rijMin, opstartMin:0, afsluitMin,
+            standaardMin, totaalMin, isThuis:true, customKey:cKey});
+        }
+      }
     }
 
     result[di]=nieuw;
@@ -1183,7 +1222,7 @@ function renderAgenda(data) {
     }
     div.innerHTML=`${p?`<div class="day-hdr-accent" style="background:${p.border}"></div>`:''}
       <div class="day-hdr-name">${naam.substring(0,2)}<span style="font-weight:500">${naam.substring(2)}</span></div>
-      <div class="day-hdr-time">${dag.vrij?'Vrije dag':dag.start+'–'+dag.eind}</div>
+      <div class="day-hdr-time">${dag.vrij?'Vrije dag':'✈︎ '+dag.start+' – '+dag.eind}</div>
       ${dagHdrKm?`<div class="day-hdr-km">${dagHdrKm}</div>`:''}
       ${!dag.vrij?`<button onclick="addPauzeOpDag(${di})" title="Pauze toevoegen op ${naam}" style="margin-top:4px;background:none;border:1px dashed var(--border-strong);border-radius:5px;padding:2px 6px;font-size:10px;color:var(--text-3);cursor:pointer;line-height:1.4" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background='none'">☕ pauze</button>`:''}`;
     hdrRow.appendChild(div);
@@ -1347,44 +1386,54 @@ function renderAgenda(data) {
         });
       } else if(blok.type==='reistijd'){
         const isThuis = blok.isThuis || blok.vanSchool==='__THUIS__' || blok.naarSchool==='__THUIS__';
-        const rijmin = blok.rijMin !== undefined ? blok.rijMin : (isThuis ? 0 : getRT(blok.vanSchool,blok.naarSchool));
-        const standaardMin = isThuis ? rijmin : (rijmin > 0 ? rijmin + reisOverhead : reisOverhead);
-        const cKey = rtKey(blok.vanSchool,blok.naarSchool);
-        const isCustom = !isThuis && reistijdenCustom[cKey] !== undefined;
-        const aangepastMin = isCustom ? reistijdenCustom[cKey] : standaardMin;
-        const totMin = isCustom ? aangepastMin : standaardMin;
-        const isGhost = blok.isGhost || totMin === 0;
-        const totSlots = blok.totSlots || Math.ceil(totMin/SLOT_MIN) || 1;
-        const vNaam = blok.vanSchool==='__THUIS__' ? '🏠 Thuis' : (scholen.find(s=>s.id===blok.vanSchool)?.naam||'?');
-        const nNaam = blok.naarSchool==='__THUIS__' ? '🏠 Thuis' : (scholen.find(s=>s.id===blok.naarSchool)?.naam||'?');
+        const isHeen = blok.vanSchool==='__THUIS__'; // thuis → school
+        const isTerug = blok.naarSchool==='__THUIS__'; // school → thuis
+        const rijmin = blok.rijMin || 0;
+        const opMin = blok.opstartMin || 0;
+        const afMin = blok.afsluitMin || 0;
+        const standaardMin = blok.standaardMin != null ? blok.standaardMin : rijmin;
+        const cKey = blok.customKey || rtKey(blok.vanSchool,blok.naarSchool);
+        const isCustom = reistijdenCustom[cKey] !== undefined;
+        const totaalMin = blok.totaalMin != null ? blok.totaalMin : standaardMin;
+        const isGhost = blok.isGhost || totaalMin === 0;
+        const totSlots = blok.totSlots || Math.ceil(totaalMin/SLOT_MIN) || 1;
+        const vNaam = isHeen ? '🏠 Thuis' : (scholen.find(s=>s.id===blok.vanSchool)?.naam||'?');
+        const nNaam = isTerug ? '🏠 Thuis' : (scholen.find(s=>s.id===blok.naarSchool)?.naam||'?');
+        const kortVan = isHeen ? '🏠' : vNaam.split(' ')[0];
+        const kortNaar = isTerug ? '🏠' : nNaam.split(' ')[0];
         el.style.height = (totSlots*SH-2)+'px';
-        if(isThuis){
-          const kort=blok.vanSchool==='__THUIS__'?`🏠 → ${nNaam.split(' ')[0]}`:`${vNaam.split(' ')[0]} → 🏠`;
-          el.innerHTML=`<span style="font-size:10px;font-weight:600">${kort}</span>
-            <span style="font-size:9px;opacity:.7">${rijmin} min reistijd</span>`;
-        } else if(isGhost) {
-          el.style.borderStyle='dashed'; el.style.opacity='0.6';
-          el.innerHTML=`<span style="font-size:10px">🚗 ${vNaam.split(' ')[0]} → ${nNaam.split(' ')[0]}</span>
-            <span style="font-size:9px;opacity:.7">Standaard: ${standaardMin} min</span>
-            <span style="font-size:9px;color:#E11D48;font-weight:500">Aangepast: 0 min (geen blok) ✎</span>`;
+
+        // Opbouw-omschrijving: welke onderdelen zitten erin
+        const delen = [];
+        if(afMin>0) delen.push(`${afMin} afsluit`);
+        if(rijmin>0) delen.push(`${rijmin} rijden`);
+        if(opMin>0) delen.push(`${opMin} opstart`);
+        const opbouw = delen.join(' + ');
+
+        if(isGhost){
+          el.style.borderStyle='dashed'; el.style.opacity='0.7';
+          el.innerHTML=`<span style="font-size:10px;font-weight:600">🚗 ${kortVan} → ${kortNaar}</span>
+            <span style="font-size:9px;color:#B45309;font-weight:600">0 min — geen blok ✎</span>`;
         } else {
-          const customRegel = isCustom && aangepastMin !== standaardMin
-            ? `<span style="font-size:9px;color:#E11D48;font-weight:500">Aangepast: ${aangepastMin} min ✎</span>`
-            : '';
-          el.innerHTML=`<span style="font-size:10px;font-weight:600">🚗 ${vNaam.split(' ')[0]} → ${nNaam.split(' ')[0]}</span>
-            <span style="font-size:9px;opacity:.7">Standaard: ${rijmin>0?rijmin+' rijd + '+reisOverhead+' overhead = ':reisOverhead+' overhead = '}${standaardMin} min</span>
-            ${customRegel}`;
+          const totRegel = isCustom
+            ? `<span style="font-size:10px;font-weight:700">${totaalMin} min ✎</span>`
+            : `<span style="font-size:10px;font-weight:700">${totaalMin} min</span>`;
+          const opbouwRegel = opbouw && !isCustom
+            ? `<span style="font-size:8px;opacity:.75;line-height:1.1">${opbouw}</span>`
+            : (isCustom ? `<span style="font-size:8px;color:#B45309;opacity:.85">aangepast ✎</span>` : '');
+          el.innerHTML=`<span style="font-size:10px;font-weight:600">${kortVan} → ${kortNaar}</span>
+            ${totRegel}
+            ${opbouwRegel}`;
         }
-        if(isThuis){
-          el.title=`${vNaam} → ${nNaam}\n${rijmin} min reistijd`;
-          el.style.cursor='default';
-          el.style.background='rgba(100,100,200,0.06)';
-          el.style.borderColor='rgba(100,100,200,0.3)';
-        } else {
-          el.title=`${vNaam} → ${nNaam}\nKlik om reistijd aan te passen`;
-          el.style.cursor='pointer';
-          el.addEventListener('click',()=>editReistijdBlok(blok.vanSchool,blok.naarSchool));
-        }
+
+        // Alle reistijdblokken (ook thuis) klikbaar + rechtermuis voor aanpassen/verwijderen
+        el.style.cursor='pointer';
+        el.title=`${vNaam} → ${nNaam}\n${opbouw||rijmin+' min'} = ${totaalMin} min\nKlik of rechtermuis om aan te passen`;
+        el.addEventListener('click',()=>editReistijdBlok(cKey, vNaam, nNaam, standaardMin, opbouw));
+        el.addEventListener('contextmenu', e=>{
+          e.preventDefault(); e.stopPropagation();
+          toonReistijdMenu(e, cKey, vNaam, nNaam, standaardMin, opbouw);
+        });
       } else {
         // Pauze — draggable + ✏ duration picker + × delete
         const isKort = (blok.duurSlots||2) === 1; // 15-min block = 28px height
@@ -1540,15 +1589,20 @@ function performDrop(dagIdx,startSlot) {
       !(dragState.bron==='rooster'&&dragState.dagIdx===dagIdx&&i===dragState.blokIdx)
     );
     if(alreadyHere){showToast(`${leerlingen.find(l=>l.id===dragState.llId)?.naam||'Leerling'} staat al ingepland op ${dag.naam}`);return;}
-    // Reistijd thuis → school: eerste sessie van de dag mag niet vóór aankomst
+    // Reistijd thuis → school: de eerste sessie van de dag mag niet vóór de
+    // aankomsttijd (vertrek + reistijd + opstart). In plaats van de drop te
+    // WEIGEREN, schuiven we de sessie automatisch naar de eerste geldige plek.
     const isEerste=!(ingepland[dagIdx]||[]).some((b,i)=>
       b.type==='sessie'&&!(dragState.bron==='rooster'&&dagIdx===dragState.dagIdx&&i===dragState.blokIdx)
     );
     if(isEerste && dragState.schoolId && thuisMinuten[dragState.schoolId]){
-      const minSlot=Math.ceil(thuisMinuten[dragState.schoolId]/SLOT_MIN);
+      const cKey=thuisRtKey(dragState.schoolId,'heen');
+      const standaardMin=thuisMinuten[dragState.schoolId]+opstartMin;
+      const totaalMin=reistijdenCustom[cKey]!==undefined?reistijdenCustom[cKey]:standaardMin;
+      const minSlot=totaalMin>0?Math.ceil(totaalMin/SLOT_MIN):0;
       if(startSlot<minSlot){
-        showToast(`🏠 Reistijd naar ${scholen.find(s=>s.id===dragState.schoolId)?.naam||'school'}: ${thuisMinuten[dragState.schoolId]} min — eerste sessie kan niet vóór ${slotToTijd(minSlot,dag.start)}`);
-        dragState=null;return;
+        // Niet weigeren — netjes naar de eerste geldige plek schuiven
+        startSlot=minSlot;
       }
     }
   }
@@ -1623,25 +1677,46 @@ function performDrop(dagIdx,startSlot) {
   dragState=null; verbergBeschikbaarheidsOverlay(); renderAgenda();
 }
 
-function editReistijdBlok(vanSchool, naarSchool) {
-  const key = rtKey(vanSchool, naarSchool);
-  const rijmin = getRT(vanSchool, naarSchool);
-  const huidig = reistijdenCustom[key] !== undefined ? reistijdenCustom[key] : (rijmin + reisOverhead);
-  const vNaam = scholen.find(s=>s.id===vanSchool)?.naam||'?';
-  const nNaam = scholen.find(s=>s.id===naarSchool)?.naam||'?';
+function editReistijdBlok(cKey, vNaam, nNaam, standaardMin, opbouw) {
+  const huidig = reistijdenCustom[cKey] !== undefined ? reistijdenCustom[cKey] : standaardMin;
+  const uitleg = opbouw ? `Standaard: ${opbouw} = ${standaardMin} min` : `Standaard: ${standaardMin} min`;
   const nieuw = prompt(
-    `Reistijd ${vNaam} ↔ ${nNaam}\n\nRijtijd: ${rijmin} min\nOverhead standaard: ${reisOverhead} min\nHuidige totaal: ${huidig} min\n\nVoer nieuwe totaaltijd in (minuten, 0 = geen blok):`,
+    `Reistijd ${vNaam} → ${nNaam}\n\n${uitleg}\nHuidige totaal: ${huidig} min\n\nVoer nieuwe totaaltijd in (minuten, 0 = geen blok):`,
     huidig
   );
-  if(nieuw === null) return; // cancelled
+  if(nieuw === null) return;
   pushUndo();
   const val = parseInt(nieuw);
   if(isNaN(val) || val < 0) return;
-  if(val === rijmin + reisOverhead) {
-    delete reistijdenCustom[key]; // reset to default
-  } else {
-    reistijdenCustom[key] = val;
-  }
+  if(val === standaardMin) delete reistijdenCustom[cKey];
+  else reistijdenCustom[cKey] = val;
+  renderAgenda();
+}
+
+// Rechtermuis / iPad-menu voor reistijdblok: aanpassen, terug naar standaard, of verwijderen (0 min)
+function toonReistijdMenu(e, cKey, vNaam, nNaam, standaardMin, opbouw) {
+  sluitContextMenu();
+  const menu = document.createElement('div');
+  menu.id = 'ctx-menu';
+  const cx = e.clientX || (e.touches && e.touches[0]?.clientX) || 200;
+  const cy = e.clientY || (e.touches && e.touches[0]?.clientY) || 200;
+  menu.style.cssText = `position:fixed;top:${Math.min(cy, window.innerHeight-180)}px;left:${Math.min(cx, window.innerWidth-240)}px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.16);z-index:600;overflow:hidden;font-family:var(--f-body);min-width:210px`;
+  const huidig = reistijdenCustom[cKey] !== undefined ? reistijdenCustom[cKey] : standaardMin;
+  const isAangepast = reistijdenCustom[cKey] !== undefined;
+  menu.innerHTML = `
+    <div style="padding:7px 12px;font-size:11px;color:var(--text-3);border-bottom:1px solid var(--border)">${vNaam.replace('🏠 ','')} → ${nNaam.replace('🏠 ','')} · nu ${huidig} min</div>
+    <div class="ctx-item" onclick='editReistijdBlok(${JSON.stringify(cKey)},${JSON.stringify(vNaam)},${JSON.stringify(nNaam)},${standaardMin},${JSON.stringify(opbouw||"")});sluitContextMenu()'>✎ Tijd aanpassen…</div>
+    <div class="ctx-item" onclick='setReistijd(${JSON.stringify(cKey)},0)'>🗑 Verwijderen (0 min)</div>
+    ${isAangepast?`<div class="ctx-item" onclick='setReistijd(${JSON.stringify(cKey)},null)'>↺ Terug naar standaard (${standaardMin} min)</div>`:''}
+  `;
+  document.body.appendChild(menu);
+  setTimeout(()=>document.addEventListener('click', sluitContextMenu, {once:true}), 10);
+}
+function setReistijd(cKey, val) {
+  pushUndo();
+  if(val === null) delete reistijdenCustom[cKey];
+  else reistijdenCustom[cKey] = val;
+  sluitContextMenu();
   renderAgenda();
 }
 
@@ -1720,7 +1795,7 @@ function clearAll(){if(!confirm("Weet je zeker dat je het hele rooster wilt wiss
 
 // ═══ SAVE / LOAD ═══
 async function slaOp(){
-  const data = JSON.stringify({scholen,leerlingen,dagInst,ingepland,gepind,reistijden,reistijdenCustom,reisOverhead,afstanden,thuisAdres,thuisKm,thuisMinuten,gebruikersnaam,_v:2},null,2);
+  const data = JSON.stringify({scholen,leerlingen,dagInst,ingepland,gepind,reistijden,reistijdenCustom,reisOverhead,opstartMin,afsluitMin,afstanden,thuisAdres,thuisKm,thuisMinuten,gebruikersnaam,_v:3},null,2);
   const blob = new Blob([data],{type:'application/json'});
   const naam = (document.getElementById("export-naam")?.value.trim()||gebruikersnaam||"weekplanner")
     .replace(/[^a-zA-Z0-9._-]/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"");
@@ -1764,6 +1839,8 @@ function laadBestand(ev){
       scholen=d.scholen||[];leerlingen=d.leerlingen||[];
       dagInst=d.dagInst||dagInst;ingepland=d.ingepland||{};gepind=d.gepind||{};reistijden=d.reistijden||{};
       if(d.reisOverhead!==undefined)reisOverhead=d.reisOverhead;
+      if(d.opstartMin!==undefined)opstartMin=d.opstartMin;
+      if(d.afsluitMin!==undefined)afsluitMin=d.afsluitMin;
       if(d.reistijdenCustom)reistijdenCustom=d.reistijdenCustom;
       if(d.afstanden)afstanden=d.afstanden;
       if(d.thuisAdres)thuisAdres=d.thuisAdres;
@@ -1771,7 +1848,8 @@ function laadBestand(ev){
       if(d.thuisMinuten)thuisMinuten=d.thuisMinuten;
       if(d.gebruikersnaam)gebruikersnaam=d.gebruikersnaam;
       overReistijd=new Set();
-      document.getElementById('overhead-input').value=reisOverhead;
+      const opIn=document.getElementById('opstart-input'); if(opIn)opIn.value=opstartMin;
+      const afIn=document.getElementById('afsluit-input'); if(afIn)afIn.value=afsluitMin;
       // Format migration: old format used 30-min slots (v1), new uses 15-min (v2)
       if(!d._v || d._v < 2){
         Object.keys(ingepland).forEach(di=>{(ingepland[di]||[]).forEach(b=>{b.startSlot=b.startSlot*2;if(b.duurSlots)b.duurSlots=b.duurSlots*2;});});
@@ -1889,11 +1967,11 @@ function genereerPlan(gpB,werkdagen,variant){
           return Math.max(...all.map(b=>b.startSlot+llDuur(leerlingen.find(l=>l.id===b.llId))));
         })();
         const searchFrom=lastSameSch.length>0?(()=>{const lb=lastSameSch[lastSameSch.length-1];return lb.startSlot+llDuur(leerlingen.find(l=>l.id===lb.llId));})():lastAnyEnd;
-        // Eerste sessie van de dag: houd rekening met reistijd vanuit thuis
+        // Eerste sessie van de dag: reistijd thuis + opstart (afgerond)
         const eersteOpDag=!(plan[di]||[]).some(b=>b.type==='sessie');
-        const thuisOff=eersteOpDag&&thuisMinuten[sid]?Math.ceil(thuisMinuten[sid]/SLOT_MIN):0;
-        // Einde dag: reserveer slots voor thuis-terug
-        const thuisTerug=thuisMinuten[sid]?Math.ceil(thuisMinuten[sid]/SLOT_MIN):0;
+        const thuisOff=eersteOpDag&&thuisMinuten[sid]?Math.ceil((thuisMinuten[sid]+opstartMin)/SLOT_MIN):0;
+        // Einde dag: reserveer slots voor afsluit + thuis-terug
+        const thuisTerug=thuisMinuten[sid]?Math.ceil((afsluitMin+thuisMinuten[sid])/SLOT_MIN):0;
         const ts=findFirstFreeSlot(bezet,slots-thuisTerug,Math.max(searchFrom,thuisOff),duur,sid,di,llId);
         if(ts<0)continue;
         if(!plan[di])plan[di]=[];
@@ -1911,8 +1989,8 @@ function genereerPlan(gpB,werkdagen,variant){
           const slots=numSlots(dag);
           const bezet=buildBezet(plan,di);
           const fbEerste=!(plan[di]||[]).some(b=>b.type==='sessie');
-          const fbOff=fbEerste&&thuisMinuten[sid]?Math.ceil(thuisMinuten[sid]/SLOT_MIN):0;
-          const fbTerug=thuisMinuten[sid]?Math.ceil(thuisMinuten[sid]/SLOT_MIN):0;
+          const fbOff=fbEerste&&thuisMinuten[sid]?Math.ceil((thuisMinuten[sid]+opstartMin)/SLOT_MIN):0;
+          const fbTerug=thuisMinuten[sid]?Math.ceil((afsluitMin+thuisMinuten[sid])/SLOT_MIN):0;
           const ts=findFirstFreeSlot(bezet,slots-fbTerug,fbOff,duur,sid,di,llId);
           if(ts<0)continue;
           if(!plan[di])plan[di]=[];
@@ -1977,6 +2055,29 @@ function renderWarnings(bron){
   const sd={};DAGEN.forEach((_,di)=>{(data[di]||[]).filter(b=>b.type==='sessie').forEach(b=>{if(!sd[b.schoolId])sd[b.schoolId]=new Set();sd[b.schoolId].add(di);});});
   Object.entries(sd).forEach(([sid,dagen])=>{const min=minDays[sid]||1;if(dagen.size>min){const s=scholen.find(x=>x.id===sid);warns.push(`${s?s.naam:'?'}: verspreid over ${dagen.size} dagen (kan op ${min})`);} });
 
+  // Reistijd van huis: eerste sessie te vroeg?
+  DAGEN.forEach((_,di)=>{
+    if(dagInst[di].vrij) return;
+    const dag = dagInst[di];
+    const sessies = (data[di]||[]).filter(b=>b.type==='sessie').sort((a,b)=>a.startSlot-b.startSlot);
+    if(!sessies.length) return;
+    const eerste = sessies[0];
+    const rijMin = thuisMinuten[eerste.schoolId] || 0;
+    if(rijMin > 0){
+      const cKey = thuisRtKey(eerste.schoolId,'heen');
+      const standaardMin = rijMin + opstartMin;
+      const totaalMin = reistijdenCustom[cKey] !== undefined ? reistijdenCustom[cKey] : standaardMin;
+      const vroegsteMogelijk = Math.ceil(totaalMin / SLOT_MIN);
+      if(eerste.startSlot < vroegsteMogelijk){
+        const sc = scholen.find(s=>s.id===eerste.schoolId);
+        const ll = leerlingen.find(l=>l.id===eerste.llId);
+        const vertrek = slotToTijd(0, dag.start);
+        const aankomst = slotToTijd(vroegsteMogelijk, dag.start);
+        warns.push(`🏠 ${dag.naam}: je vertrekt om ${vertrek}, reistijd naar ${sc?.naam||'?'} is ${rijMin} min${opstartMin>0?' + '+opstartMin+' opstart':''} → eerste sessie (${ll?.naam||'?'}) kan pas om ${aankomst} beginnen`);
+      }
+    }
+  });
+
   // Blokkade-conflicten
   leerlingen.forEach(ll=>{
     (ll.blokkades||[]).forEach(bl=>{
@@ -2004,7 +2105,7 @@ function renderWarnings(bron){
       if(prevSessie && prevSessie.schoolId !== blok.schoolId){
         const rijMin = getRT(prevSessie.schoolId, blok.schoolId);
         const cKey = rtKey(prevSessie.schoolId, blok.schoolId);
-        const totaalMin = reistijdenCustom[cKey]!==undefined ? reistijdenCustom[cKey] : (rijMin>0 ? rijMin+reisOverhead : 0);
+        const totaalMin = reistijdenCustom[cKey]!==undefined ? reistijdenCustom[cKey] : (rijMin>0 ? afsluitMin+rijMin+opstartMin : 0);
         if(totaalMin>0){
           const rt = Math.ceil(totaalMin/SLOT_MIN);
           const prevDuur = llDuur(leerlingen.find(l=>l.id===prevSessie.llId));
@@ -2191,7 +2292,23 @@ function _pdMove(e) {
   preview.style.background  = isValid?'rgba(22,163,74,.12)':'rgba(225,29,72,.1)';
   const tEl=preview.querySelector('.drop-preview-time');
   const nEl=preview.querySelector('.drop-preview-name');
-  if(tEl){tEl.style.color=pColor;tEl.textContent=slotToTijd(targetSlot,dag.start);}
+  // Toon de werkelijke landingsplek: eerste sessie schuift naar na de thuis-reistijd
+  let toonSlot=targetSlot;
+  if(dragState.llId && dragState.schoolId && thuisMinuten[dragState.schoolId]){
+    const isEerste=!(ingepland[di]||[]).some((b,i)=>
+      b.type==='sessie'&&!(dragState.bron==='rooster'&&di===dragState.dagIdx&&i===dragState.blokIdx));
+    if(isEerste){
+      const cKey=thuisRtKey(dragState.schoolId,'heen');
+      const standaardMin=thuisMinuten[dragState.schoolId]+opstartMin;
+      const totaalMin=reistijdenCustom[cKey]!==undefined?reistijdenCustom[cKey]:standaardMin;
+      const minSlot=totaalMin>0?Math.ceil(totaalMin/SLOT_MIN):0;
+      if(toonSlot<minSlot) toonSlot=minSlot;
+    }
+  }
+  if(toonSlot!==targetSlot){
+    preview.style.top=(slotToGridY(dag.start,toonSlot)+1)+'px';
+  }
+  if(tEl){tEl.style.color=pColor;tEl.textContent=slotToTijd(toonSlot,dag.start);}
   if(nEl) nEl.textContent=dragState.llId?(leerlingen.find(l=>l.id===dragState.llId)?.naam||''):'☕ Pauze';
   preview.classList.add('vis');
 }
@@ -2407,8 +2524,8 @@ function autoSave() {
   _saveTimer = setTimeout(() => {
     try {
       const data = {scholen,leerlingen,dagInst,ingepland,gepind,reistijden,
-        reistijdenCustom,reisOverhead,afstanden,thuisAdres,thuisKm,thuisMinuten,
-        gebruikersnaam,_v:2};
+        reistijdenCustom,reisOverhead,opstartMin,afsluitMin,afstanden,thuisAdres,thuisKm,thuisMinuten,
+        gebruikersnaam,_v:3};
       localStorage.setItem(LS_KEY, JSON.stringify(data));
       toonAutoSaveStatus();
     } catch(e) { console.warn('Auto-save mislukt:', e); }
@@ -2426,6 +2543,8 @@ function autoLoad() {
     ingepland=d.ingepland||{}; gepind=d.gepind||{};
     reistijden=d.reistijden||{}; reistijdenCustom=d.reistijdenCustom||{};
     reisOverhead=d.reisOverhead??15;
+    opstartMin=d.opstartMin??5;
+    afsluitMin=d.afsluitMin??5;
     afstanden=d.afstanden||{}; thuisAdres=d.thuisAdres||'';
     thuisKm=d.thuisKm||{}; thuisMinuten=d.thuisMinuten||{};
     gebruikersnaam=d.gebruikersnaam||'';
@@ -2454,6 +2573,10 @@ function toonAutoSaveStatus() {
 
 // ═══ INIT ═══
 const _heeftCache = autoLoad();
+(function syncReisInputs(){
+  const opIn=document.getElementById('opstart-input'); if(opIn)opIn.value=opstartMin;
+  const afIn=document.getElementById('afsluit-input'); if(afIn)afIn.value=afsluitMin;
+})();
 renderScholen();renderSelSchool();renderLeerlingen();renderDagInst();updatePrintClip();renderRTMatrix();renderAgenda();renderKmPanel();renderUnplanned();updatePrintHeader();
 if(_heeftCache) { toonMsg('Rooster hersteld uit cache ✓'); }
 document.addEventListener("keydown",e=>{
